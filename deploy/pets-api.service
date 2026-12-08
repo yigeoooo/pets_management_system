@@ -1,0 +1,15 @@
+[Unit]
+Description=Pet social dev API
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/project/pets_management_system/backend
+Environment=APP_ENV=dev
+ExecStart=%h/project/pets_management_system/backend/.venv/bin/gunicorn --bind 127.0.0.1:5080 --workers 2 --threads 4 --timeout 60 pets:create_app()
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

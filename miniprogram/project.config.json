@@ -1,0 +1,11 @@
+{
+  "appid": "wxd53109a54e4c4466",
+  "projectname": "pet-neighbours",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "dist/local/app/",
+  "setting": {
+    "es6": true,
+    "urlCheck": true,
+    "minified": true
+  }
+}

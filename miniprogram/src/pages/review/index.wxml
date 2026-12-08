@@ -1,0 +1,23 @@
+<view class="page">
+  <view wx:if="{{error}}" class="feedback">{{error}}</view>
+  <block wx:if="{{allowed}}">
+    <view class="tabs"><text wx:for="{{tabs}}" wx:key="id" class="pill {{tab===item.id?'active':''}}" data-id="{{item.id}}" bindtap="tab">{{item.name}}</text></view>
+    <view wx:for="{{items}}" wx:key="id" class="entry">
+      <view class="name">{{item.title || item.content || item.nickname || item.stateLabel}} · #{{item.id}}</view>
+      <text wx:if="{{item.moderation_state}}" class="status">{{item.stateLabel}}</text>
+      <view class="body">{{item.body}} {{item.adoption_city}} {{item.adoption_requirements}}</view>
+      <view wx:if="{{item.reason || item.ban_reason}}" class="minor">{{item.reason || item.ban_reason}}</view>
+      <view wx:if="{{tab==='history'}}" class="minor">操作人 #{{item.reviewer_id}} · {{item.created_at}} {{item.post_id?'· 帖子 #'+item.post_id:''}} {{item.target_user_id?'· 账号 #'+item.target_user_id:''}}</view>
+      <view class="gallery"><image wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" mode="aspectFill" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.images}}" bindtap="preview"/></view>
+      <block wx:if="{{item.public_title}}"><view class="name">当前公开版 · {{item.public_title}}</view><view class="body">{{item.public_body}} {{item.public_city}} {{item.public_requirements}}</view><view class="gallery"><image wx:for="{{item.public_images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.public_images}}" bindtap="preview"/></view></block>
+      <view class="actions">
+        <block wx:if="{{tab==='reports'}}"><button data-id="{{item.id}}" data-decision="hide" bindtap="decide">隐藏内容</button><button data-id="{{item.id}}" data-decision="dismiss" bindtap="decide">驳回举报</button></block>
+        <block wx:if="{{(tab==='posts' || tab==='pending') && !item.deleted}}">
+           <block wx:if="{{item.moderation_state==='review'||item.moderation_state==='pending'||item.moderation_state==='waiting'}}"><button data-id="{{item.id}}" data-decision="approve" data-version="{{item.decision_version}}" bindtap="decide">通过</button><button data-id="{{item.id}}" data-decision="reject" data-version="{{item.decision_version}}" bindtap="decide">退回</button></block>
+           <button data-id="{{item.id}}" data-decision="{{item.closed?'restore':'close'}}" data-version="{{item.decision_version}}" bindtap="decide">{{item.closed?'解除下架':'关闭帖子'}}</button>
+        </block>
+        <button wx:if="{{tab==='users'}}" data-id="{{item.id}}" data-decision="{{item.ban_reason?'unban':'ban'}}" data-version="{{item.account_version}}" bindtap="decide">{{item.ban_reason?'解封账号':'封禁账号'}}</button>
+      </view>
+    </view><view wx:if="{{!items.length && !error}}" class="empty">暂无记录</view><button wx:if="{{more}}" bindtap="more">更多</button>
+  </block>
+</view>

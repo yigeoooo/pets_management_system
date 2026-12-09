@@ -11,3 +11,4 @@ dist/
 project.private.config.json
 CONTENT.md
 docs/*
+backend/petsback-cloudrun-env.json

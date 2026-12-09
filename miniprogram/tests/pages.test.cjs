@@ -131,3 +131,115 @@ test("admin page sends the selected account, decision, version and reason", asyn
   review.onHide();
   assert.equal(review.data.allowed, false);
 });
+
+test("composer restores the draft and retries only the unsuccessful image", async () => {
+  const user = device();
+  user.use();
+  const client = require("../dist/local/app/api/client.js");
+  client.remember({ user_id: 8, token: "owner" });
+  wx.request = options => options.success({ statusCode: 200, data: { items: [] } });
+  const draft = page("compose");
+  await draft.onLoad({});
+  draft.field(input("title", "三张合照"));
+  wx.chooseMedia = async () => ({ tempFiles: ["a", "b", "c"].map(tempFilePath => ({ tempFilePath })) });
+  const calls = [];
+  wx.uploadFile = options => {
+    calls.push(options.filePath);
+    if (options.filePath === "b" && calls.length === 2) return options.fail({});
+    options.success({ statusCode: 201, data: JSON.stringify({ id: options.filePath, url: "/img/" + options.filePath }) });
+  };
+  await draft.add();
+  assert.deepEqual(draft.data.photos.map(p => p.state), ["ready", "failed", "ready"]);
+  await draft.submit();
+  assert.equal(user.toasts.pop(), "请重试或移除上传失败的图片");
+  draft.onUnload();
+  const restored = page("compose");
+  await restored.onLoad({});
+  assert.equal(restored.data.title, "三张合照");
+  await restored.retry(tap({ key: restored.data.photos[1].key }));
+  assert.deepEqual(calls, ["a", "b", "c", "b"]);
+  assert.deepEqual(restored.data.photos.map(p => p.id), ["a", "b", "c"]);
+  restored.remove(tap({ key: restored.data.photos[0].key }));
+  assert.deepEqual(restored.data.photos.map(p => p.id), ["b", "c"]);
+});
+
+test("feed keeps both columns and the second page after opening a post", async () => {
+  const user = device();
+  user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 8, token: "owner" });
+  let calls = 0;
+  wx.request = options => {
+    const next = new URL(options.url).searchParams.get("before");
+    const items = Array.from({ length: next ? 1 : 20 }, (_, i) => ({
+      id: next ? 1 : 21 - i, body: "正文", title: "标题",
+      images: i % 2 ? ["/cat.jpg"] : [], created_at: "2026-01-01",
+    }));
+    calls++;
+    options.success({ statusCode: 200, data: { items } });
+  };
+  const feed = page("feed");
+  await feed.onShow();
+  await feed.onReachBottom();
+  const indices = feed.data.columns.flatMap(column => column.cards);
+  assert.equal(new Set(indices).size, 21);
+  assert.ok(feed.data.columns.every(column => column.cards.length));
+  feed.open(tap({ id: 1 }));
+  await feed.onShow();
+  assert.equal(calls, 2);
+  assert.equal(feed.data.items.at(-1).id, 1);
+});
+
+test("a fresh feed renders a returned text-only post and ignores an older response", async () => {
+  const user = device();
+  user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 1, token: "owner" });
+  const feed = page("feed");
+  // Exercise a fresh runtime instance with only its methods and reactive data.
+  for (const name of Object.keys(feed)) {
+    if (name !== "data" && typeof feed[name] !== "function") delete feed[name];
+  }
+  const pending = [];
+  wx.request = options => pending.push(options);
+  const first = feed.onShow();
+  const refresh = feed.load(true);
+  const post = { id: 2, kind: "share", title: "刘沐冬", body: "这是一只三花猫",
+    author_name: "yigeoooo", images: [], created_at: "2026-12-08T22:14:40+08:00" };
+  pending[1].success({ statusCode: 200, data: { items: [post] } });
+  await refresh;
+  pending[0].success({ statusCode: 200, data: { items: [] } });
+  await first;
+  assert.equal(feed.data.items[feed.data.columns[0].cards[0]].title, post.title);
+  assert.equal(feed.data.loading, false);
+  assert.equal(feed.data.failed, false);
+});
+
+test("profile shows both kinds of authored posts and opens the author's detail", async () => {
+  const user = device();
+  user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 1, token: "owner" });
+  const routes = [];
+  wx.request = opts => {
+    const url = new URL(opts.url);
+    routes.push(url.pathname + url.search);
+    const items = ["adoption", "share"].map((kind, i) => ({
+      id: i + 1, kind, created_at: "2026-12-08", images: [], moderation_state: "pending",
+    }));
+    const data = url.pathname === "/api/me" ? { user_id: 1 } :
+      { items: url.pathname === "/api/pets" ? [] : items };
+    opts.success({ statusCode: 200, data });
+  };
+  const me = page("me");
+  await me.onShow();
+  assert.ok(routes.includes("/api/posts?mine=1"));
+  assert.equal(me.data.section, "posts");
+  const view = readFileSync(dist + "/pages/me/index.wxml", "utf8");
+  for (const section of ["pets", "posts"]) {
+    const handler = view.match(new RegExp('data-section="' + section + '" bindtap="(\\w+)"'))?.[1];
+    assert.ok(handler && !(handler in me.data), "tab event has its own handler name");
+    me[handler](tap({ section }));
+    assert.equal(me.data.section, section);
+  }
+  assert.deepEqual(me.data.posts.map(p => p.kind), ["adoption", "share"]);
+  me.openPost(tap({ id: 1 }));
+  assert.equal(user.actions.at(-1), "/pages/post/index?id=1&mine=1");
+});

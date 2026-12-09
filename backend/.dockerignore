@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!pets/
+!pets/**/
+!pets/**/*.py
+!migrations/
+!migrations/*.sql

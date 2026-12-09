@@ -1,0 +1,7 @@
+.post-page { padding: 0 0 64rpx; background: white; }
+.post-author, .post-content, .discussion { padding: 24rpx 32rpx; }
+.post-author .time { margin-left: auto; }
+.post-album { width: 100%; height: 740rpx; background: #eff2f0; }
+.post-album image { width: 100%; height: 100%; }
+.discussion { border-top: 12rpx solid #f3f5f4; }
+.discussion .entry { border-bottom: 1rpx solid #e6ebe8; border-radius: 0; padding: 20rpx 0; }

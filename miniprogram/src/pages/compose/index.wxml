@@ -1,6 +1,21 @@
 <view class="page">
-<view class="title">{{kind==='adoption'?'发布领养':'分享日常'}}</view><input placeholder="标题" maxlength="80" value="{{title}}" data-key="title" bindinput="field"/><textarea placeholder="写下想分享的事…" maxlength="3000" value="{{body}}" data-key="body" bindinput="field"/>
-<block wx:if="{{kind==='adoption'}}"><input placeholder="可以交接的城市" value="{{city}}" data-key="city" bindinput="field"/><textarea placeholder="领养条件（选填）" value="{{requirements}}" data-key="requirements" bindinput="field"/></block>
-<block wx:if="{{pets.length && !id}}"><picker range="{{pets}}" range-key="name" bindchange="pet">{{petIndex?pets[petIndex-1].name:'关联我的宠物（选填）'}}</picker><text wx:if="{{petIndex}}" class="link" bindtap="clearPet">取消关联</text></block>
-<view class="gallery"><image wx:for="{{photos}}" wx:key="id" class="attachment" src="{{item.url}}" mode="aspectFill" bindtap="remove" data-id="{{item.id}}"/></view><button bindtap="add" wx:if="{{photos.length<9}}"><t-icon name="image"/>添加图片</button><view class="actions"><button class="primary" loading="{{busy}}" bindtap="submit">{{id?'保存修改':'发布'}}</button></view>
+  <view class="title">{{id?'编辑帖子':kind==='adoption'?'发布领养':'分享日常'}}</view>
+  <view class="label">照片 <text class="minor">{{photos.length}} / 9</text></view>
+  <view class="photo-grid">
+    <view class="tile" wx:for="{{photos}}" wx:key="key">
+      <image src="{{item.url}}" mode="aspectFill" bindtap="preview" data-src="{{item.url}}"/>
+      <button class="delete" aria-label="移除照片" data-key="{{item.key}}" bindtap="remove"><t-icon name="close" size="26rpx"/></button>
+      <button wx:if="{{item.state==='failed'}}" class="retry" data-key="{{item.key}}" bindtap="retry">失败 · 重试</button>
+      <text wx:elif="{{item.state==='uploading'}}" class="uploading">上传中</text>
+    </view>
+    <button class="tile tile-add" wx:if="{{photos.length<9}}" bindtap="add"><t-icon name="camera" size="44rpx"/>添加照片</button>
+  </view>
+  <text class="label">标题</text><input placeholder="给帖子起个标题" maxlength="80" value="{{title}}" data-key="title" bindinput="field"/>
+  <text class="label">正文</text><textarea placeholder="写下想分享的事…" maxlength="3000" value="{{body}}" data-key="body" bindinput="field"/>
+  <block wx:if="{{kind==='adoption'}}">
+    <text class="label">交接城市</text><input placeholder="填写城市" value="{{city}}" data-key="city" bindinput="field"/>
+    <text class="label">领养条件</text><textarea placeholder="选填" value="{{requirements}}" data-key="requirements" bindinput="field"/>
+  </block>
+  <block wx:if="{{pets.length && !id}}"><picker range="{{pets}}" range-key="name" bindchange="pet">{{petIndex?pets[petIndex-1].name:'关联我的宠物（选填）'}}</picker><text wx:if="{{petIndex}}" class="link" bindtap="clearPet">取消关联</text></block>
+  <button class="primary submit" loading="{{busy}}" bindtap="submit">{{id?'保存修改':'发布'}}</button>
 </view>

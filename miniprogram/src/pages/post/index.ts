@@ -43,6 +43,7 @@ Page({
         (this.data.mine ? "/me/posts/" : "/posts/") + this.data.id,
       );
       this.setData({ p: formatPost(p), error: "" });
+      this.getOpenerEventChannel?.()?.emit?.("changed", p);
       if (!p.closed && p.published_no !== 0) await this.comments(false);
       else this.setData({ comments: [] });
     } catch (e) {
@@ -111,6 +112,7 @@ Page({
     try {
       if (await confirm("删除后将无法重新开放这条帖子。")) {
         await api("/posts/" + this.data.id, "DELETE");
+        this.getOpenerEventChannel?.()?.emit?.("removed");
         wx.navigateBack();
       }
     } catch (e) {

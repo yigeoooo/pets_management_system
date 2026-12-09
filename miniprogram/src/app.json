@@ -14,14 +14,14 @@
   ],
   "window": {
     "navigationBarTitleText": "毛茸邻里",
-    "navigationBarBackgroundColor": "#fffaf6",
+    "navigationBarBackgroundColor": "#f7f8f7",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#fffaf6"
+    "backgroundColor": "#f7f8f7"
   },
   "tabBar": {
-    "color": "#6f625e",
-    "selectedColor": "#9d3f56",
-    "backgroundColor": "#fffcf9",
+    "color": "#62706a",
+    "selectedColor": "#bc3f55",
+    "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "pages/feed/index",

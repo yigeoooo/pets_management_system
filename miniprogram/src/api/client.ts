@@ -24,13 +24,12 @@ export function api<T>(
   data?: object,
 ): Promise<T> {
   const owner = account()?.token;
-  return new Promise((resolve, reject) =>
-    wx.request({
-      url: absolute("/api" + path),
+  return new Promise((resolve, reject) => {
+    const options = {
       method,
       data,
       header: { Authorization: "Bearer " + (owner || "") },
-      success: (r) => {
+      success: (r: { statusCode: number; data: unknown }) => {
         if (account()?.token !== owner) return reject(Error("登录账号已变更"));
         if (r.statusCode >= 200 && r.statusCode < 300)
           return resolve(r.data as T);
@@ -43,8 +42,18 @@ export function api<T>(
         );
       },
       fail: () => reject(Error("连接失败，请检查网络后重试")),
-    }),
-  );
+    };
+    if (env.cloudEnv) {
+      wx.cloud.callContainer({
+        ...options,
+        config: { env: env.cloudEnv },
+        path: "/api" + path,
+        header: { ...options.header, "X-WX-SERVICE": env.service, "content-type": "application/json" },
+      });
+    } else {
+      wx.request({ ...options, url: absolute("/api" + path) });
+    }
+  });
 }
 export function errorText(e: unknown) {
   return e instanceof Error ? e.message : "操作失败，请重试";
@@ -61,37 +70,38 @@ export interface Photo {
   id: string;
   url: string;
 }
-export async function choosePhotos(count: number): Promise<Photo[]> {
+export async function choosePhotoPaths(count: number): Promise<string[]> {
   if (count < 1) return [];
-  const { tempFiles } = await wx.chooseMedia({
-    count,
-    mediaType: ["image"],
-    sourceType: ["album", "camera"],
-  });
-  return Promise.all(
-    tempFiles.map(
-      (file) =>
-        new Promise<Photo>((resolve, reject) =>
-          wx.uploadFile({
-            url: absolute("/api/media"),
-            filePath: file.tempFilePath,
-            name: "file",
-            header: { Authorization: "Bearer " + account()?.token },
-            success: (r) => {
-              try {
-                const result = JSON.parse(r.data);
-                if (r.statusCode !== 201)
-                  throw Error(result.error || "上传失败");
-                resolve({ id: result.id, url: absolute(result.url) });
-              } catch (e) {
-                reject(e);
-              }
-            },
-            fail: () => reject(Error("图片上传失败")),
-          }),
-        ),
-    ),
-  );
+  try {
+    const { tempFiles } = await wx.chooseMedia({ count, mediaType: ["image"], sourceType: ["album", "camera"] });
+    return tempFiles.map(file => file.tempFilePath);
+  } catch (e) {
+    if (String((e as { errMsg?: string }).errMsg).includes("cancel")) return [];
+    throw e;
+  }
+}
+export function uploadPhoto(filePath: string): Promise<Photo> {
+  const token = account()?.token;
+  return new Promise((resolve, reject) => wx.uploadFile({
+    url: absolute("/api/media"),
+    filePath,
+    name: "file",
+    header: { Authorization: "Bearer " + token },
+    success: (r) => {
+      try {
+        if (account()?.token !== token) throw Error("登录账号已变更");
+        const result = JSON.parse(r.data);
+        if (r.statusCode !== 201 || !result.id) throw Error(result.error || "图片上传失败");
+        resolve({ id: result.id, url: absolute(result.url) });
+      } catch (e) {
+        reject(e);
+      }
+    },
+    fail: () => reject(Error("图片上传失败")),
+  }));
+}
+export async function choosePhotos(count: number): Promise<Photo[]> {
+  return Promise.all((await choosePhotoPaths(count)).map(uploadPhoto));
 }
 export function go(page: string, query: Record<string, string | number> = {}) {
   const qs = Object.entries(query)

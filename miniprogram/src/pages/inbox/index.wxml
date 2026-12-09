@@ -1,3 +1,13 @@
 <view class="page">
-<view class="title">消息</view><view class="entry" wx:for="{{items}}" wx:key="id" bindtap="chat" data-id="{{item.id}}" data-peer="{{item.peer_id}}"><view class="bar"><text class="name">{{item.peer_name}}</text><text wx:if="{{item.unread_count}}" class="status">{{item.unread_count}} 未读</text></view><text wx:if="{{item.status==='pending'}}" class="link">消息请求 · </text>{{item.last_message || '图片或帖子'}}</view><view wx:for="{{notices}}" wx:key="id" class="line" bindtap="notice" data-post="{{item.post_id}}" data-kind="{{item.kind}}" data-detail="{{item.detail}}"><t-icon name="notification"/> {{item.label}} ›</view><view class="empty" wx:if="{{!items.length && !notices.length}}">暂时没有消息</view>
+  <view class="title">消息</view>
+  <view class="thread" wx:for="{{items}}" wx:key="id" bindtap="chat" data-id="{{item.id}}" data-peer="{{item.peer_id}}">
+    <view class="avatar face"><t-icon name="chat"/></view>
+    <view class="thread-copy"><view class="bar"><text class="name">{{item.peer_name}}</text><text wx:if="{{item.unread_count}}" class="status">{{item.unread_count}} 未读</text></view>
+      <view class="minor preview">{{item.status==='pending'?'消息请求 · ':''}}{{item.last_message || '图片或帖子'}}</view>
+    </view>
+  </view>
+  <view wx:for="{{notices}}" wx:key="id" class="thread" bindtap="notice" data-post="{{item.post_id}}" data-kind="{{item.kind}}" data-detail="{{item.detail}}">
+    <view class="avatar face"><t-icon name="notification"/></view><text class="thread-copy">{{item.label}}</text><t-icon name="chevron-right"/>
+  </view>
+  <view class="empty" wx:if="{{!items.length && !notices.length}}">暂时没有消息</view>
 </view>

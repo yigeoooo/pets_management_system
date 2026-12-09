@@ -1,1 +1,8 @@
-export const env = { local: true, origin: "http://127.0.0.1:5080" };
+declare const MINIPROGRAM_ENV: {
+  local: boolean;
+  origin: string;
+  cloudEnv: string;
+  service: string;
+};
+
+export const env = MINIPROGRAM_ENV;

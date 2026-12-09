@@ -45,11 +45,11 @@ npm run build:local
 | 环境 | 构建命令 | 导入目录 | 默认 API |
 | --- | --- | --- | --- |
 | local | `npm run build:local` | `dist/local/` | `http://127.0.0.1:5080` |
-| dev | `npm run build:dev` | `dist/dev/` | `https://8.156.42.130` |
+| dev | `npm run build:dev` | `dist/dev/` | 微信云托管服务 `petsback` |
 
 dev 后端位于服务器 `~/project/pets_management_system/backend/`，使用 `pet_social_dev` 和专用私有桶 `pet-social-assets-dev`。以部署账号登录并进入该目录后，执行 `./start.sh` 启动或重启 API 和审核 worker，执行 `./start.sh --logs` 查看最近 80 条并持续跟踪日志，按 Ctrl+C 退出查看。启动脚本检查两个 systemd 服务和 dev 健康接口；重启失败或健康检查超时时会打印最近的服务日志。API 日志记录方法、路由模板、状态码和耗时，worker 日志记录任务编号、尝试次数和处理状态。运行配置在服务器项目根目录的私有 `.env.dev`。Gunicorn 监听服务器回环端口 5080，Nginx 对外监听 443。
 
-当前 IP 站点使用 30 天的临时自签证书。服务器内和通过 SSH 隧道的 HTTPS 访问已验证，公网直连 443 待打通。可先在本机运行 `ssh -N -L 15443:127.0.0.1:443 server`，另一个终端运行 `API_ORIGIN=https://127.0.0.1:15443 npm run build:dev`，在微信开发者工具模拟器中开启本地调试的合法域名及证书校验豁免。切回服务器默认地址时重新运行 `npm run build:dev`。真机使用解析到服务器的域名和受信任证书；同步更新构建默认地址、后端 `PUBLIC_API_ORIGIN`、Nginx 站点、微信合法域名和消息推送 URL。
+小程序从项目根目录的 `.env.local` 或 `.env.dev` 读取配置。首次配置可参考同名的 `.example` 模板。在目标环境中填写 `MINIPROGRAM_API_ORIGIN`（接口根地址），dev 还需填写 `MINIPROGRAM_CLOUD_ENV`（微信云环境 ID）和 `MINIPROGRAM_SERVICE`（云托管服务名）。修改后重新打包。dev 的登录和业务 API 使用 `wx.cloud.callContainer`，图片上传使用 `wx.uploadFile`。local 仍支持通过终端变量 `API_ORIGIN` 临时覆盖接口地址。
 
 在已创建的目标库中执行根目录 `init.sql` 即可初始化。相同版本可重复执行并保留业务数据。开发中新增迁移放在 `backend/migrations/`，历史文件保留校验和；从 `backend/` 执行 `uv run python -m pets.migrate --export` 更新单文件安装脚本。
 

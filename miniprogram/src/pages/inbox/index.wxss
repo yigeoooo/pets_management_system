@@ -1,0 +1,4 @@
+.thread { display:flex; align-items:center; gap:20rpx; padding:24rpx 0; border-bottom:1rpx solid #e0e7e3; }
+.thread-copy { flex:1; min-width:0; }
+.thread-copy .bar { margin:0; }
+.preview { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

@@ -1,3 +1,42 @@
-<view class="page">
-<block wx:if="{{p}}"><view class="bar"><view class="row"><image wx:if="{{avatar}}" class="avatar" src="{{avatar}}"/><text class="title">{{p.nickname}}</text></view><button bindtap="edit">编辑资料</button></view><view class="minor">{{p.city}} · 账号编号 {{p.user_id}}</view><view wx:if="{{p.ban_reason}}" class="feedback">账号已封禁 · {{p.ban_reason}}</view><view class="body">{{p.bio}}</view><view class="entry bar"><text class="headline">我的宠物</text><button class="primary" bindtap="pet">登记宠物</button></view><view class="entry" wx:for="{{pets}}" wx:key="id" bindtap="pet" data-id="{{item.id}}">{{item.name}} · {{item.species}} ›</view><view class="empty" wx:if="{{!pets.length}}">还没有宠物档案</view><view class="actions"><button wx:if="{{p.can_moderate}}" bindtap="review">管理员工作台</button><button bindtap="logout">退出账号</button></view></block><button wx:else bindtap="home">前往登录</button>
-</view>
+<block wx:if="{{p}}">
+  <view class="profile-cover">
+    <view class="identity">
+      <image wx:if="{{avatar}}" class="portrait" src="{{avatar}}" mode="aspectFill"/>
+      <view wx:else class="portrait face"><t-icon name="user" size="54rpx"/></view>
+      <view class="identity-copy"><view class="nickname">{{p.nickname}}</view><view class="account">账号 {{p.user_id}}　{{p.city}}</view></view>
+      <button class="edit" bindtap="edit"><t-icon name="edit" size="24rpx"/>编辑资料</button>
+    </view>
+    <view wx:if="{{p.bio}}" class="bio">{{p.bio}}</view>
+    <text wx:else class="bio" bindtap="edit">填写个人简介</text>
+    <view wx:if="{{p.ban_reason}}" class="bio">账号已封禁 · {{p.ban_reason}}</view>
+  </view>
+  <view class="profile-main">
+    <view class="sections">
+      <view class="section {{section==='posts'?'chosen':''}}" data-section="posts" bindtap="selectSection">我的发布</view>
+      <view class="section {{section==='pets'?'chosen':''}}" data-section="pets" bindtap="selectSection">我的宠物</view>
+    </view>
+    <block wx:if="{{section==='posts'}}">
+      <view class="notes">
+        <view wx:for="{{posts}}" wx:key="id" class="note" data-id="{{item.id}}" bindtap="openPost">
+          <image wx:if="{{item.photos.length}}" lazy-load class="cover-photo" src="{{item.photos[0]}}" mode="aspectFill"/>
+          <view class="note-copy {{!item.photos.length?'text-only':''}}">
+            <text class="category">{{item.kind==='adoption'?'领养':'日常'}}</text>
+            <view class="note-title">{{item.title}}</view>
+            <view wx:if="{{!item.photos.length && item.body}}" class="excerpt">{{item.body}}</view>
+          </view>
+          <view class="note-footer"><text>{{item.reviewLabel || item.day}}</text><text><t-icon name="heart" size="22rpx"/> {{item.like_count}}</text></view>
+        </view>
+      </view>
+      <view wx:if="{{loading}}" class="empty">加载中…</view>
+      <view wx:elif="{{failed}}" class="empty"><button bindtap="retryPosts">重新加载帖子</button></view>
+      <view wx:elif="{{!posts.length && !p.ban_reason}}" class="empty">还没有发布过帖子</view>
+    </block>
+    <view wx:else class="pets">
+      <view wx:for="{{pets}}" wx:key="id" class="entry bar" bindtap="pet" data-id="{{item.id}}"><text class="name">{{item.name}}</text><text class="minor">{{item.species}} <t-icon name="chevron-right"/></text></view>
+      <view wx:if="{{!pets.length}}" class="empty">还没有宠物档案</view>
+      <button class="primary" bindtap="pet"><t-icon name="add"/>登记宠物</button>
+    </view>
+    <view class="utilities"><button wx:if="{{p.can_moderate}}" bindtap="review">管理员工作台</button><button bindtap="logout">退出账号</button></view>
+  </view>
+</block>
+<view wx:else class="empty"><button wx:if="{{!signedIn}}" bindtap="home">前往登录</button><button wx:elif="{{profileFailed}}" bindtap="onShow">重新加载个人主页</button><text wx:else>加载中…</text></view>

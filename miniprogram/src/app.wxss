@@ -1,6 +1,6 @@
 page {
-  background: #fffaf6;
-  color: #372f32;
+  background: #f7f8f7;
+  color: #203032;
   font:
     30rpx/1.55 -apple-system,
     BlinkMacSystemFont,
@@ -8,7 +8,7 @@ page {
     sans-serif;
 }
 .page {
-  padding: 24rpx 32rpx 72rpx;
+  padding: 28rpx 30rpx calc(64rpx + env(safe-area-inset-bottom));
 }
 .row,
 .bar,
@@ -21,6 +21,7 @@ page {
 .bar {
   justify-content: space-between;
   margin: 8rpx 0 24rpx;
+  flex-wrap: wrap;
 }
 .actions,
 .tabs {
@@ -28,6 +29,7 @@ page {
 }
 .title {
   font-size: 42rpx;
+  overflow-wrap: anywhere;
   font-weight: 700;
 }
 .name,
@@ -40,12 +42,12 @@ page {
 }
 .minor,
 .time {
-  color: #786a6c;
+  color: #636e6c;
   font-size: 25rpx;
 }
 .entry {
   padding: 28rpx 0;
-  border-bottom: 1px solid #ecdfdb;
+  border-bottom: 1px solid #dde5e0;
 }
 .line {
   padding: 18rpx 0;
@@ -62,21 +64,25 @@ button {
   padding: 12rpx 20rpx;
   margin: 0;
   display: inline-flex;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  min-height: 68rpx;
   align-items: center;
   gap: 8rpx;
-  background: #f2e6df;
-  color: #513f40;
+  background: #e8efeb;
+  color: #334b43;
 }
 button::after {
   border: 0;
 }
 button.primary,
 .active {
-  background: #9c4056;
+  background: #bc3f55;
   color: white;
 }
 .link {
-  color: #963e54;
+  color: #ad394f;
 }
 .status {
   background: #e5efe6;
@@ -88,8 +94,9 @@ button.primary,
 .avatar {
   width: 72rpx;
   height: 72rpx;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: #ead9cc;
+  background: #e1ece7;
 }
 .gallery {
   display: flex;
@@ -118,7 +125,7 @@ picker,
   box-sizing: border-box;
   width: 100%;
   background: #fff;
-  border: 1px solid #e8dcd7;
+  border: 1px solid #d9e3dd;
   border-radius: 12rpx;
   padding: 16rpx 20rpx;
   margin: 10rpx 0 20rpx;
@@ -138,14 +145,14 @@ textarea {
   max-width: 78%;
   width: fit-content;
   overflow-wrap: anywhere;
-  background: #f1e8e4;
+  background: #fff;
   padding: 15rpx 22rpx;
   margin: 14rpx 0;
   border-radius: 14rpx;
 }
 .outgoing {
   margin-left: auto;
-  background: #e4efe6;
+  background: #d5eee3;
 }
 .feedback {
   color: #944058;
@@ -162,7 +169,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #754f4c;
+  color: #547064;
   font-weight: 700;
 }
 .attachment {
@@ -176,6 +183,10 @@ textarea {
   color: #45624a;
 }
 .tabs {
-  border-bottom: 1px solid #efdfdc;
+  border-bottom: 1px solid #dfe6e1;
   padding-bottom: 18rpx;
 }
+.page > .title { margin-bottom: 22rpx; }
+.page > .row > input { flex: 1; min-width: 0; margin: 0; }
+.profile-band { padding: 18rpx 0 28rpx; margin-bottom: 20rpx; border-bottom: 1rpx solid #dce5df; }
+.profile-band .avatar { width: 100rpx; height: 100rpx; }

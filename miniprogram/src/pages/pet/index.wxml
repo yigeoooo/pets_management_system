@@ -1,3 +1,16 @@
 <view class="page">
-<text class="label">名字</text><input value="{{name}}" placeholder="宠物的名字" bindinput="field" data-key="name"/><picker range="{{speciesOptions}}" range-key="label" bindchange="species">种类 · {{species}}</picker><input value="{{breed}}" placeholder="品种（选填）" bindinput="field" data-key="breed"/><picker range="{{sexLabels}}" value="{{sexIndex}}" bindchange="sex">性别 · {{sexLabels[sexIndex]}}</picker><picker mode="date" bindchange="birth">生日 · {{birth_date||'未填写'}}</picker><textarea placeholder="性格、爱好…" value="{{description}}" bindinput="field" data-key="description"/><view class="gallery"><image wx:for="{{photos}}" wx:key="id" class="attachment" src="{{item.url}}" data-id="{{item.id}}" bindtap="remove"/></view><button bindtap="add">添加照片</button><view class="actions"><button class="primary" bindtap="save">保存档案</button><button wx:if="{{id}}" bindtap="archive">归档</button></view>
+  <view wx:if="{{loading}}" class="skeleton-card"><t-skeleton animation="gradient" theme="paragraph"/></view>
+  <view wx:elif="{{failed}}" class="state"><t-button bindtap="retry">重新加载档案</t-button></view>
+  <t-form wx:else label-align="top" data="{{ {name:name,breed:breed,description:description,species:species,birth_date:birth_date} }}"><view class="panel">
+    <text class="label">宠物照片</text>
+    <view class="gallery"><pet-photo wx:for="{{photos}}" wx:key="id" class="attachment" src="{{item.url}}" data-id="{{item.id}}" bindtap="remove"/></view>
+    <t-button wx:if="{{photos.length<6}}" size="small" shape="round" icon="camera" loading="{{uploading}}" bindtap="add">添加照片</t-button>
+  </view>
+  <view class="panel"><t-form-item label="名字" name="name"><input class="form-input" value="{{name}}" placeholder="宠物的名字" bindinput="field" data-key="name"/></t-form-item>
+    <t-form-item name="chooseSpecies" label="种类"><picker class="form-picker" range="{{speciesOptions}}" range-key="label" bindchange="chooseSpecies">{{species}}</picker></t-form-item>
+    <t-form-item name="breed" label="品种"><input class="form-input" value="{{breed}}" placeholder="品种（选填）" bindinput="field" data-key="breed"/></t-form-item>
+    <t-form-item name="chooseSex" label="性别"><picker class="form-picker" range="{{sexLabels}}" value="{{sexIndex}}" bindchange="chooseSex">{{sexLabels[sexIndex]}}</picker></t-form-item>
+    <t-form-item name="birth" label="生日"><picker class="form-picker" mode="date" value="{{birth_date}}" bindchange="birth">{{birth_date||'未填写'}}</picker></t-form-item>
+    <t-form-item name="description" label="介绍"><textarea class="form-area" placeholder="性格、爱好…" value="{{description}}" bindinput="field" data-key="description"/></t-form-item></view>
+  <view class="form-footer"><t-button wx:if="{{id}}" theme="danger" variant="text" bindtap="archive">归档</t-button><t-button class="main-action" block theme="primary" shape="round" loading="{{saving}}" disabled="{{uploading}}" bindtap="save">保存档案</t-button></view></t-form>
 </view>

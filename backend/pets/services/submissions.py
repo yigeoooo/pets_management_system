@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
-from ..models import Listing, Notice, PostPhoto, Submission, SubmissionMedia
-from .common import now
+from ..models import Friendship, Listing, Notice, PostPhoto, Submission, SubmissionMedia
+from .common import moderator_ids, now, notify
 
 
 def revision(repo, post_id, number):
@@ -40,6 +40,8 @@ def decide_submission(repo, post, draft, state, reason, *, actor=None, announce=
     post.decision_version += 1
     if state == "passed":
         post.title, post.body = draft.title, draft.body
+        post.location_name = draft.location_name
+        post.location_city = draft.location_city
         listing = repo.get(Listing, post.id)
         if listing:
             listing.city, listing.requirements = draft.city, draft.requirements
@@ -49,6 +51,13 @@ def decide_submission(repo, post, draft, state, reason, *, actor=None, announce=
             post.id,
             [item.media_id for item in attachments(repo, draft.id)],
         )
+        previous = revision(repo, post.id, post.published_no) if post.published_no else None
+        existing = previous.mention_ids if previous else []
+        if not post.closed and (not listing or listing.status != "withdrawn"):
+            for peer in set(draft.mention_ids) - set(existing):
+                relation = repo.get(Friendship, tuple(sorted((peer, post.author_id))))
+                if relation and relation.status == "accepted":
+                    notify(repo, post.author_id, peer, "mention", post.id)
         post.published_no = draft.version
     if announce and state in ("passed", "rejected"):
         label = (
@@ -65,7 +74,7 @@ def decide_submission(repo, post, draft, state, reason, *, actor=None, announce=
         )
 
 
-def submit(repo, post, title, body, city, requirements, images, local_demo):
+def submit(repo, post, title, body, city, requirements, images, local_demo, location="", mentioned=(), location_city=""):
     post.submission_no += 1
     post.decision_version += 1
     draft = repo.add(
@@ -76,6 +85,9 @@ def submit(repo, post, title, body, city, requirements, images, local_demo):
         body=body,
         city=city,
         requirements=requirements,
+        location_name=location,
+        location_city=location_city,
+        mention_ids=list(mentioned),
         state="pending",
         available_at=now(),
     )
@@ -83,3 +95,8 @@ def submit(repo, post, title, body, city, requirements, images, local_demo):
         repo.add(SubmissionMedia, submission_id=draft.id, position=i, media_id=media_id)
     if local_demo:
         decide_submission(repo, post, draft, "passed", "本地模拟检测", announce=False)
+    else:
+        for recipient in repo.session.scalars(moderator_ids()):
+            repo.add(Notice, recipient_id=recipient, actor_id=post.author_id,
+                     post_id=post.id, kind="review_request",
+                     detail=f"提交了《{title}》（第 {draft.version} 版），请查看审核。")

@@ -1,23 +1,41 @@
 <view class="page">
   <view wx:if="{{error}}" class="feedback">{{error}}</view>
   <block wx:if="{{allowed}}">
-    <view class="tabs"><text wx:for="{{tabs}}" wx:key="id" class="pill {{tab===item.id?'active':''}}" data-id="{{item.id}}" bindtap="tab">{{item.name}}</text></view>
+    <view class="tabs"><text wx:for="{{tabs}}" wx:key="id" class="pill {{tab===item.id?'active':''}}" data-id="{{item.id}}" bindtap="selectTab">{{item.name}}</text></view>
+    <view wx:if="{{tab==='users' || tab==='posts'}}" class="search-panel"><t-search shape="round" placeholder="{{tab==='users'?'搜索昵称或账号':'搜索帖子标题、正文、作者或帖子编号'}}" value="{{q}}" action="搜索" bind:change="input" bind:submit="search" bind:action-click="search"/></view>
+    <view wx:if="{{tab==='pins'}}" class="tabs">
+      <t-button size="small" shape="round" theme="{{pinKind==='share'?'primary':'light'}}" data-kind="share" bindtap="selectBoard">日常</t-button>
+      <t-button size="small" shape="round" theme="{{pinKind==='adoption'?'primary':'light'}}" data-kind="adoption" bindtap="selectBoard">领养</t-button>
+    </view>
     <view wx:for="{{items}}" wx:key="id" class="entry">
-      <view class="name">{{item.title || item.content || item.nickname || item.stateLabel}} · #{{item.id}}</view>
+      <view wx:if="{{tab==='users'}}" class="detail-link" data-id="{{item.id}}" bindtap="user"><text class="name">{{item.nickname}}</text><t-icon name="chevron-right"/></view>
+      <view class="name">{{tab==='users'?'账号 '+item.account_number:(item.title || item.content || item.stateLabel)+' · #'+item.id}}</view>
+      <view wx:if="{{tab==='reports'}}" class="minor">原因：{{item.reason_summary}}<text wx:if="{{item.reason}}"> · {{item.reason}}</text></view>
+      <view wx:if="{{tab==='reports' && item.target_user_id}}" class="detail-link" data-id="{{item.target_user_id}}" bindtap="reportedUser">被举报用户：{{item.target_nickname}} · 查看用户主页与内容</view>
       <text wx:if="{{item.moderation_state}}" class="status">{{item.stateLabel}}</text>
       <view class="body">{{item.body}} {{item.adoption_city}} {{item.adoption_requirements}}</view>
-      <view wx:if="{{item.reason || item.ban_reason}}" class="minor">{{item.reason || item.ban_reason}}</view>
+      <view wx:if="{{!item.moderation_state && (item.reason || item.ban_reason)}}" class="minor">{{item.reason || item.ban_reason}}</view>
       <view wx:if="{{tab==='history'}}" class="minor">操作人 #{{item.reviewer_id}} · {{item.created_at}} {{item.post_id?'· 帖子 #'+item.post_id:''}} {{item.target_user_id?'· 账号 #'+item.target_user_id:''}}</view>
-      <view class="gallery"><image wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" mode="aspectFill" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.images}}" bindtap="preview"/></view>
-      <block wx:if="{{item.public_title}}"><view class="name">当前公开版 · {{item.public_title}}</view><view class="body">{{item.public_body}} {{item.public_city}} {{item.public_requirements}}</view><view class="gallery"><image wx:for="{{item.public_images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.public_images}}" bindtap="preview"/></view></block>
+      <view class="gallery"><pet-photo wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" mode="aspectFill" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.images}}" bindtap="preview"/></view>
+      <view wx:if="{{item.evidence_images.length}}" class="minor">举报证据</view><view class="gallery"><pet-photo wx:for="{{item.evidence_images}}" wx:for-item="pic" wx:key="*this" mode="aspectFill" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.evidence_images}}" bindtap="preview"/></view>
+      <block wx:if="{{item.public_title}}"><view class="name">当前公开版 · {{item.public_title}}</view><view class="body">{{item.public_body}} {{item.public_city}} {{item.public_requirements}}</view><view class="gallery"><pet-photo wx:for="{{item.public_images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" data-src="{{pic}}" data-urls="{{item.public_images}}" bindtap="preview"/></view></block>
       <view class="actions">
-        <block wx:if="{{tab==='reports'}}"><button data-id="{{item.id}}" data-decision="hide" bindtap="decide">隐藏内容</button><button data-id="{{item.id}}" data-decision="dismiss" bindtap="decide">驳回举报</button></block>
+        <t-button wx:if="{{tab==='posts' || tab==='pins' || tab==='pending' || item.post_id}}" theme="light" size="small" shape="round" data-id="{{item.post_id || item.id}}" bindtap="detail">查看帖子与评论</t-button>
+        <t-button wx:if="{{tab==='pins'}}" size="small" shape="round" data-id="{{item.id}}" data-rank="{{item.pin_order}}" bindtap="editRank">编号 {{item.pin_order}} · 修改</t-button>
+        <t-button wx:if="{{tab==='pins' || (tab==='posts' && !item.deleted && !item.closed && item.published_no && (!item.adoption_status || item.adoption_status==='open'))}}" size="small" shape="round" variant="outline" disabled="{{busy}}" data-id="{{item.id}}" data-rank="{{item.pin_order}}" bindtap="togglePin">{{item.pin_order?'取消置顶':'板块置顶'}}</t-button>
+        <block wx:if="{{tab==='reports'}}"><t-button size="small" shape="round" theme="danger" variant="text" data-id="{{item.id}}" data-decision="hide" bindtap="decide">{{item.target_user_id?'封禁账号':item.post_id?'下架帖子':'隐藏私信'}}</t-button><t-button size="small" shape="round" data-id="{{item.id}}" data-decision="dismiss" bindtap="decide">驳回举报</t-button></block>
         <block wx:if="{{(tab==='posts' || tab==='pending') && !item.deleted}}">
-           <block wx:if="{{item.moderation_state==='review'||item.moderation_state==='pending'||item.moderation_state==='waiting'}}"><button data-id="{{item.id}}" data-decision="approve" data-version="{{item.decision_version}}" bindtap="decide">通过</button><button data-id="{{item.id}}" data-decision="reject" data-version="{{item.decision_version}}" bindtap="decide">退回</button></block>
-           <button data-id="{{item.id}}" data-decision="{{item.closed?'restore':'close'}}" data-version="{{item.decision_version}}" bindtap="decide">{{item.closed?'解除下架':'关闭帖子'}}</button>
+           <block wx:if="{{item.moderation_state==='review'||item.moderation_state==='pending'||item.moderation_state==='waiting'}}"><t-button size="small" shape="round" theme="primary" data-id="{{item.id}}" data-decision="approve" data-version="{{item.decision_version}}" bindtap="decide">通过</t-button><t-button size="small" shape="round" theme="danger" variant="text" data-id="{{item.id}}" data-decision="reject" data-version="{{item.decision_version}}" bindtap="decide">退回</t-button></block>
+           <t-button size="small" shape="round" data-id="{{item.id}}" data-decision="{{item.closed?'restore':'close'}}" data-version="{{item.decision_version}}" bindtap="decide">{{item.closed?'解除下架':'关闭帖子'}}</t-button>
         </block>
-        <button wx:if="{{tab==='users'}}" data-id="{{item.id}}" data-decision="{{item.ban_reason?'unban':'ban'}}" data-version="{{item.account_version}}" bindtap="decide">{{item.ban_reason?'解封账号':'封禁账号'}}</button>
+        <t-button size="small" shape="round" wx:if="{{tab==='users'}}" data-id="{{item.id}}" data-decision="{{item.ban_reason?'unban':'ban'}}" data-version="{{item.account_version}}" bindtap="decide">{{item.ban_reason?'解封账号':'封禁账号'}}</t-button>
       </view>
-    </view><view wx:if="{{!items.length && !error}}" class="empty">暂无记录</view><button wx:if="{{more}}" bindtap="more">更多</button>
+    </view><view wx:if="{{!loading && !items.length && !error}}" class="empty">暂无记录</view><t-button size="small" shape="round" wx:if="{{more && !loading}}" bindtap="loadMore">更多</t-button>
   </block>
+  <view wx:if="{{loading}}" class="state"><t-loading text="正在加载" size="36rpx"/></view>
 </view>
+
+<reason-dialog id="reason"/><t-message id="feedback"/>
+<t-dialog visible="{{!!rankId}}" title="修改置顶编号" confirm-btn="保存" cancel-btn="取消" bind:confirm="saveRank" bind:cancel="closeRank" bind:close="closeRank">
+  <view slot="content"><t-form><t-form-item label="编号" help="数字越小越靠前。选择已用编号会交换两帖的位置。"><input type="number" value="{{rank}}" maxlength="10" bindinput="rankInput"/></t-form-item></t-form></view>
+</t-dialog>

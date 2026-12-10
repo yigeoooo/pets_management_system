@@ -1,1 +1,12 @@
-{"navigationBarTitleText":"消息"}
+{
+  "navigationBarTitleText": "消息",
+  "usingComponents": {
+    "t-badge": "/vendor/tdesign/badge/badge",
+    "t-button": "/vendor/tdesign/button/button",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-search": "/vendor/tdesign/search/search",
+    "t-icon": "/vendor/tdesign/icon/icon"
+  }
+}

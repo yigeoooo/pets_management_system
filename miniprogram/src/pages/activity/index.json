@@ -1,0 +1,11 @@
+{
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-cell": "/vendor/tdesign/cell/cell",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-icon": "/vendor/tdesign/icon/icon",
+    "pet-photo": "/components/photo/index"
+  }
+}

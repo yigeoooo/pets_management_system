@@ -1,1 +1,10 @@
-{"navigationBarTitleText":"编辑资料"}
+{
+  "navigationBarTitleText": "编辑资料",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-switch": "/vendor/tdesign/switch/switch",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-form-item": "/vendor/tdesign/form-item/form-item"
+  }
+}

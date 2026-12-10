@@ -1,0 +1,5 @@
+.tabs { gap:8rpx; }
+.search-panel { margin-bottom:18rpx; }
+.detail-link { display:flex; justify-content:space-between; align-items:center; padding:8rpx 0 18rpx; color:var(--accent); }
+.entry .name { overflow-wrap:anywhere; }
+.entry .actions { padding-top:16rpx; border-top:1rpx solid var(--line); }

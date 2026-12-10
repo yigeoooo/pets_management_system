@@ -1,1 +1,11 @@
-{"navigationBarTitleText":"私信"}
+{
+  "navigationBarTitleText": "私信",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-popup": "/vendor/tdesign/popup/popup",
+    "reason-dialog": "/components/reason/index",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-form": "/vendor/tdesign/form/form"
+  }
+}

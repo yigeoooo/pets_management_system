@@ -33,6 +33,13 @@ def respond(key, action):
     return "", 204
 
 
+@messaging.delete("/conversations/<int:key>/inbox")
+@authenticated
+def hide_conversation(key):
+    service().hide(key)
+    return "", 204
+
+
 @messaging.get("/conversations/<int:key>/messages")
 @authenticated
 def history(key):
@@ -45,3 +52,10 @@ def history(key):
         "status": conversation.status,
         "initiator_id": conversation.initiator_id,
     }
+
+
+@messaging.delete("/conversations/<int:key>/messages/<int:message_id>")
+@authenticated
+def hide_message(key, message_id):
+    service().hide_message(key, message_id)
+    return "", 204

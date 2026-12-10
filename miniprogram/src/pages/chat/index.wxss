@@ -1,0 +1,13 @@
+.chat-page { position:fixed; inset:0; display:flex; flex-direction:column; padding:0 24rpx; background:var(--paper); }
+.message-list { flex:1; min-height:0; width:100%; }
+.message-row { display:flex; align-items:flex-start; gap:14rpx; margin:18rpx 0; }
+.message-row.outgoing { flex-direction:row-reverse; }
+.bubble { box-sizing:border-box; min-width:0; max-width:76%; overflow-wrap:anywhere; background:var(--surface); border:1rpx solid var(--line); padding:16rpx 22rpx; border-radius:6rpx 24rpx 24rpx; }
+.outgoing .bubble { background:#f7d8b8; border-color:#efc39c; border-radius:24rpx 6rpx 24rpx 24rpx; }
+.post-context { margin:16rpx 0; background:var(--surface); padding:16rpx; }
+.composer { display:flex; align-items:center; gap:12rpx; padding:16rpx 0 calc(16rpx + env(safe-area-inset-bottom)); border-top:1rpx solid var(--line); }
+.composer.keyboard-open { padding-bottom:12rpx; }
+.message-input { flex:1; min-width:0; height:76rpx; background:var(--surface); border-radius:30rpx; }
+.photo-strip { display:flex; align-items:center; gap:12rpx; padding:12rpx 0; }
+.sheet { padding:24rpx 32rpx calc(18rpx + env(safe-area-inset-bottom)); background:var(--surface); }
+.sheet-title { margin-bottom:20rpx; font-size:26rpx; color:var(--muted); }

@@ -10,7 +10,8 @@ import {
   Items,
   absolute,
 } from "../../api/client";
-import { Pet, Post } from "../../api/types";
+import { Pet, Post, Profile } from "../../api/types";
+import { addressCity, addressRegion, coordinateRegion, displayRegion, regionCity, regionLabel } from "../../api/location";
 interface DraftPhoto {
   key: string;
   url: string;
@@ -23,10 +24,14 @@ Page({
   picking: false,
   petId: 0,
   data: {
-    id: 0,
+    loading: true, failed: false, id: 0,
     kind: "share",
     title: "",
     body: "",
+    location: "",
+    locationCity: "",
+    locationRegion: "",
+    friends: [] as Profile[], mentions: [] as Profile[], mentionCursor: 0, mentionSheet: false,
     city: "",
     requirements: "",
     pets: [] as Pet[],
@@ -36,6 +41,7 @@ Page({
   },
   async onLoad(q) {
     this.setData({
+      loading: true, failed: false,
       kind: q.kind === "adoption" ? "adoption" : "share",
       id: Number(q.id || 0),
     });
@@ -45,7 +51,7 @@ Page({
       const saved = wx.getStorageSync(this.draftKey);
       if (saved) {
         this.petId = saved.petId || 0;
-        this.setData({ title: saved.title, body: saved.body, city: saved.city, requirements: saved.requirements,
+        this.setData({ mentions: saved.mentions || [], location: saved.location || "", locationCity: saved.locationCity || "", locationRegion: saved.locationRegion || "", title: saved.title, body: saved.body, city: saved.city, requirements: saved.requirements,
           photos: saved.photos.map((p: DraftPhoto) => ({ ...p, state: p.id ? "ready" : "failed" })) });
       }
     }
@@ -54,7 +60,12 @@ Page({
       this.setData({ pets: items, petIndex: items.findIndex(p => p.id === this.petId) + 1 });
       if (this.data.id) {
         const p = await api<Post>("/me/posts/" + this.data.id);
+        const friends = p.mention_ids?.length ? (await api<Items<Profile>>("/friendships")).items : [];
         this.setData({
+          mentions: friends.filter(f => p.mention_ids?.includes(f.user_id)),
+          location: p.location_name || "",
+          locationCity: p.location_city || "",
+          locationRegion: displayRegion(p.location_city || ""),
           title: p.title,
           body: p.body,
           kind: p.kind,
@@ -67,24 +78,78 @@ Page({
         });
       }
     } catch (e) {
+      this.setData({ failed: true });
       warn(e);
+    } finally {
+      this.setData({ loading: false });
     }
   },
+  retryLoad() { return this.onLoad({ kind: this.data.kind, id: String(this.data.id) }); },
   onHide() { this.saveDraft(); },
   onUnload() { this.saveDraft(); },
   saveDraft() {
     if (!this.draftKey) return;
-    const { title, body, city, requirements, photos, pets, petIndex } = this.data;
-    if (title || body || city || requirements || photos.length || petIndex) {
-      wx.setStorageSync(this.draftKey, { title, body, city, requirements, photos, petId: pets[petIndex - 1]?.id || this.petId });
+    const { title, body, city, requirements, location, locationCity, locationRegion, photos, pets, petIndex } = this.data;
+    if (title || body || location || city || requirements || photos.length || petIndex) {
+      wx.setStorageSync(this.draftKey, { title, body, city, requirements, location, locationCity, locationRegion, mentions: this.data.mentions, photos, petId: pets[petIndex - 1]?.id || this.petId });
     } else wx.removeStorageSync(this.draftKey);
   },
   field(e: Input) {
-    this.setData({ [e.currentTarget.dataset.key]: e.detail.value });
+    const key = e.currentTarget.dataset.key;
+    const value = e.detail.value;
+    this.setData({ [key]: value });
+    if (key === "body") {
+      const cursor = e.detail.cursor ?? value.length;
+      this.setData({ mentions: this.data.mentions.filter(f => value.includes("@"+f.nickname)), mentionCursor: cursor });
+      if (value[cursor - 1] === "@") this.chooseMention();
+    }
+  },
+  async chooseMention() {
+    try {
+      const {items} = await api<Items<Profile>>("/friendships");
+      if (this.data.body[this.data.mentionCursor - 1] === "@")
+        this.setData({ friends: items, mentionSheet: true });
+    } catch (e) { warn(e); }
+  },
+  closeMention() { this.setData({ mentionSheet: false }); },
+  selectMention(e: Tap) {
+    const {friends, mentions, mentionCursor, body} = this.data;
+    const friend = friends.find(f => f.user_id === Number(e.currentTarget.dataset.id));
+    if (friend && body[mentionCursor - 1] === "@")
+      this.setData({ body: body.slice(0,mentionCursor) + friend.nickname + " " + body.slice(mentionCursor),
+        mentions: mentions.filter(f => f.user_id !== friend.user_id).concat(friend) });
+    this.closeMention();
   },
   pet(e: WechatMiniprogram.PickerChange) {
     this.setData({ petIndex: Number(e.detail.value) + 1 });
   },
+  placeRequest: 0,
+  async chooseLocation() {
+    const request = ++this.placeRequest;
+    try {
+      const place = await wx.chooseLocation({});
+      if (request !== this.placeRequest) return;
+      const locationCity = addressCity(place.address || "");
+      const locationRegion = addressRegion(place.address || "");
+      this.setData({ location: place.name || place.address, locationCity: locationRegion || locationCity, locationRegion });
+      if (!locationRegion && Number.isFinite(place.latitude) && Number.isFinite(place.longitude)) {
+        const resolved = await coordinateRegion(place.latitude, place.longitude).catch(() => "");
+        if (request === this.placeRequest && resolved) this.setData({ locationCity: resolved, locationRegion: resolved });
+      }
+    } catch (error) {
+      if (!String((error as { errMsg?: string }).errMsg).includes("cancel"))
+        warn(Error("无法打开地图，请检查微信定位授权"));
+    }
+  },
+  selectCity(e: WechatMiniprogram.CustomEvent<{ value: string[] }>) {
+    ++this.placeRequest;
+    const locationRegion = regionLabel(e.detail.value);
+    this.setData({ locationCity: locationRegion || regionCity(e.detail.value), locationRegion });
+  },
+  selectAdoptionCity(e: WechatMiniprogram.CustomEvent<{ value: string[] }>) {
+    this.setData({ city: regionLabel(e.detail.value) });
+  },
+  clearLocation() { ++this.placeRequest; this.setData({ location: "", locationCity: "", locationRegion: "" }); },
   clearPet() {
     this.petId = 0;
     this.setData({ petIndex: 0 });
@@ -153,6 +218,9 @@ Page({
         body,
         city,
         requirements,
+        location_name: this.data.location,
+        location_city: this.data.locationCity,
+        mention_ids: this.data.mentions.map(f => f.user_id),
         media_ids: photos.map((p) => p.id),
         pet_id: pets[petIndex - 1]?.id,
       };

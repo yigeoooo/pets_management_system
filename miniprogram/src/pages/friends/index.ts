@@ -1,7 +1,9 @@
-import { api, account, go, Items, Input, Tap, warn } from "../../api/client";
+import { api, account, go, loginRequired, Items, Input, Tap, warn } from "../../api/client";
 import { Profile, FriendRequest } from "../../api/types";
 Page({
+  sequence: 0,
   data: {
+    loading: false, failed: false, searching: false,
     me: 0,
     friends: [] as Profile[],
     requests: [] as FriendRequest[],
@@ -10,6 +12,7 @@ Page({
     q: "",
   },
   async onShow() {
+    const seq = this.sequence = (this.sequence || 0) + 1;
     const user = account()?.user_id || 0;
     if (user !== this.data.me)
       this.setData({
@@ -20,6 +23,7 @@ Page({
         blocks: [],
         q: "",
       });
+    this.setData({ loading: !!user, failed: false });
     if (!user) return;
     try {
       const [f, r, b] = await Promise.all([
@@ -27,7 +31,7 @@ Page({
         api<Items<FriendRequest>>("/friend-requests"),
         api<Items<Profile>>("/blocks"),
       ]);
-      if (account()?.user_id !== user) return;
+      if (seq !== this.sequence || account()?.user_id !== user) return;
       this.setData({
         me: user,
         friends: f.items,
@@ -35,13 +39,17 @@ Page({
         blocks: b.items,
       });
     } catch (e) {
-      warn(e);
+      if (seq === this.sequence) this.setData({ failed: true });
+    } finally {
+      if (seq === this.sequence) this.setData({ loading: false });
     }
   },
   input(e: Input) {
     this.setData({ q: e.detail.value });
   },
   async search() {
+    if (!loginRequired() || this.data.searching) return;
+    this.setData({ searching: true });
     try {
       const r = await api<Items<Profile>>(
         "/users?q=" + encodeURIComponent(this.data.q),
@@ -51,6 +59,8 @@ Page({
         wx.showToast({ title: "没有找到用户", icon: "none" });
     } catch (e) {
       warn(e);
+    } finally {
+      this.setData({ searching: false });
     }
   },
   open(e: Tap) {

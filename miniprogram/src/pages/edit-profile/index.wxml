@@ -1,3 +1,17 @@
 <view class="page">
-<view class="row"><image wx:if="{{avatar}}" class="avatar" src="{{avatar}}"/><button bindtap="photo">选择头像</button></view><text class="label">昵称</text><input value="{{nickname}}" maxlength="30" bindinput="field" data-key="nickname"/><text class="label">城市</text><input value="{{city}}" bindinput="field" data-key="city"/><text class="label">个人简介</text><textarea value="{{bio}}" bindinput="field" data-key="bio"/><view class="bar">接收陌生人消息请求<switch checked="{{accepts_strangers}}" bindchange="toggle" color="#688b71"/></view><button class="primary" bindtap="save">保存资料</button>
+  <view wx:if="{{loading}}" class="skeleton-card"><t-skeleton animation="gradient" theme="paragraph"/></view>
+  <view wx:elif="{{failed}}" class="state"><t-button bindtap="onLoad">重新加载资料</t-button></view>
+  <t-form wx:else label-align="top" data="{{ {nickname:nickname,city:city,bio:bio,accepts_strangers:accepts_strangers} }}"><view class="panel"><text class="label">主页背景</text>
+    <view class="cover-picker" bindtap="coverPhoto"><pet-photo wx:if="{{cover}}" class="cover-preview" src="{{cover}}"/><text>{{cover?'更换背景':'选择背景图片'}}</text></view>
+    <view class="row"><pet-photo wx:if="{{avatar}}" class="avatar" size="avatar" src="{{avatar}}"/><t-button size="small" shape="round" icon="user" bindtap="photo">选择头像</t-button></view></view>
+    <view class="panel"><t-form-item label="昵称" name="nickname"><input class="form-input" value="{{nickname}}" maxlength="30" bindinput="field" data-key="nickname"/></t-form-item>
+      <picker mode="region" value="{{region}}" bindchange="chooseCity">
+        <t-form-item label="省份/城市" name="city">
+          <view class="city-row"><text>{{city || '选择城市'}}</text><t-icon name="chevron-down" size="24rpx"/></view>
+        </t-form-item>
+      </picker>
+      <t-form-item label="个人简介" name="bio"><textarea class="form-area" value="{{bio}}" bindinput="field" data-key="bio"/></t-form-item>
+    </view><view class="bar panel">接收陌生人消息请求<t-switch value="{{accepts_strangers}}" bind:change="toggle"/></view>
+    <t-button theme="primary" shape="round" block loading="{{saving}}" bindtap="save">保存资料</t-button>
+  </t-form>
 </view>

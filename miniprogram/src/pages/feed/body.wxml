@@ -1,0 +1,29 @@
+<import src="./byline.wxml"/>
+<view class="feed">
+  <view class="feed-nav">
+    <view class="feed-tabs">
+      <text class="feed-tab {{mode==='discover'?'selected':''}}" bindtap="switchMode" data-mode="discover">发现</text>
+      <picker wx:if="{{(!city && manualCity) || mode==='city'}}" mode="region" bindchange="selectCity"><view class="feed-tab {{mode==='city'?'selected':''}}">{{cityName || '选择城市'}} <t-icon name="chevron-down" size="24rpx"/></view></picker>
+      <text wx:else class="feed-tab" bindtap="switchMode" data-mode="city">{{cityName || '同城'}}</text>
+    </view>
+    <button class="search-open native-button" bindtap="toggleSearch" aria-label="搜索帖子"><t-icon name="{{searching?'close':'search'}}"/></button>
+  </view>
+  <t-search wx:if="{{searching}}" shape="round" focus placeholder="搜索标题或正文" maxlength="80" value="{{search}}" action="搜索" bind:action-click="searchPosts" bind:change="input" bind:submit="searchPosts"/>
+  <view class="channel-row"><text>{{kind==='share'?'宠物日常':'宠物领养'}}</text>
+    <t-dropdown-menu class="sort-menu">
+      <t-dropdown-item label="{{sortLabel}}" options="{{sortOptions}}" value="{{sort}}" bind:change="sortPosts"/>
+    </t-dropdown-menu>
+  </view>
+  <view class="stream">
+    <view wx:for="{{columns}}" wx:for-item="column" wx:key="side" class="column">
+      <view wx:for="{{column.cards}}" wx:for-item="cardIndex" wx:key="*this" class="note {{items[cardIndex].pin_order?'pinned':''}}" data-id="{{items[cardIndex].id}}" bindtap="open">
+        <template is="feed-card" data="{{card:items[cardIndex]}}"/>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{loading && !items.length}}" class="stream"><view class="column skeleton-card" wx:for="{{[1,2]}}" wx:key="*this"><t-skeleton theme="paragraph" animation="gradient"/></view></view>
+  <view wx:elif="{{loading}}" class="state"><t-loading size="32rpx" text="正在加载更多"/></view>
+  <view wx:elif="{{failed}}" class="feed-state"><button bindtap="retry">加载失败，重试</button></view>
+  <view wx:elif="{{!items.length}}" class="empty"><t-empty icon="image" description="{{query?'没有找到相关帖子':mode==='city'?'这个城市暂时没有帖子':kind==='adoption'?'暂无待领养的帖子':'还没有宠物日常'}}"/></view>
+  <view wx:elif="{{end}}" class="minor feed-state">已经到底了</view>
+</view>

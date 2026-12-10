@@ -1,4 +1,13 @@
 <view class="page">
-<view class="bar"><text class="title">好友</text></view><view class="row"><input placeholder="搜索用户昵称" value="{{q}}" bindinput="input" confirm-type="search" bindconfirm="search"/><button aria-label="搜索好友" bindtap="search"><t-icon name="search"/></button></view>
-<view class="line link" wx:for="{{results}}" wx:key="user_id" data-id="{{item.user_id}}" bindtap="open">{{item.nickname}} ›</view><view class="entry" wx:for="{{requests}}" wx:key="user_id"><text>{{item.nickname}}</text><view wx:if="{{item.requester_id!==me}}" class="actions"><button data-id="{{item.requester_id}}" data-status="accepted" bindtap="respond">接受好友</button><button data-id="{{item.requester_id}}" data-status="declined" bindtap="respond">拒绝</button></view><text wx:else class="minor"> · 申请已发送</text></view><view wx:for="{{friends}}" wx:key="user_id" class="entry row" data-id="{{item.user_id}}" bindtap="open"><view class="avatar face"><t-icon name="user"/></view><text class="name">{{item.nickname}}</text></view><view wx:if="{{!friends.length}}" class="empty">还没有好友</view><view wx:for="{{blocks}}" wx:key="user_id" class="line" data-id="{{item.user_id}}" bindtap="open">已屏蔽 · {{item.nickname}} ›</view>
+  <view class="title">好友</view>
+  <t-search shape="round" placeholder="搜索昵称或完整账号" value="{{q}}" action="搜索" bind:change="input" bind:submit="search" bind:action-click="search"/>
+  <view wx:if="{{searching}}" class="state"><t-loading size="32rpx" text="正在搜索"/></view>
+  <view wx:if="{{results.length}}" class="cell-panel"><t-cell wx:for="{{results}}" wx:key="user_id" title="{{item.nickname}}" description="账号 {{item.account_number}}" left-icon="user" arrow hover data-id="{{item.user_id}}" bind:click="open"/></view>
+  <view wx:if="{{requests.length}}" class="label">好友申请</view>
+  <view class="entry" wx:for="{{requests}}" wx:key="user_id"><text class="name">{{item.nickname}}</text><text class="minor">　账号 {{item.account_number}}</text><view wx:if="{{item.requester_id!==me}}" class="actions"><t-button size="small" theme="primary" shape="round" data-id="{{item.requester_id}}" data-status="accepted" bindtap="respond">接受</t-button><t-button size="small" shape="round" data-id="{{item.requester_id}}" data-status="declined" bindtap="respond">拒绝</t-button></view><text wx:else class="minor"> · 申请已发送</text></view>
+  <view wx:if="{{friends.length}}" class="cell-panel"><t-cell wx:for="{{friends}}" wx:key="user_id" title="{{item.nickname}}" description="账号 {{item.account_number}}" left-icon="user" arrow hover data-id="{{item.user_id}}" bind:click="open"/></view>
+  <view wx:if="{{loading}}" class="state"><t-loading size="32rpx" text="正在加载好友"/></view>
+  <view wx:elif="{{failed}}" class="state"><t-button size="small" bindtap="onShow">重新加载</t-button></view>
+  <view wx:elif="{{!friends.length}}" class="empty"><t-empty icon="usergroup" description="还没有好友"/></view>
+  <view wx:if="{{blocks.length}}" class="cell-panel"><t-collapse><t-collapse-panel value="blocks" header="已屏蔽的用户"><t-cell wx:for="{{blocks}}" wx:key="user_id" title="{{item.nickname}}" arrow data-id="{{item.user_id}}" bind:click="open"/></t-collapse-panel></t-collapse></view>
 </view>

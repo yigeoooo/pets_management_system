@@ -1,0 +1,4 @@
+.cover-picker { height: 250rpx; position: relative; display: flex; align-items: center; justify-content: center; margin: 12rpx 0 28rpx; border-radius: 20rpx; background: var(--peach); overflow: hidden; color: var(--ink); }
+.cover-picker .cover-preview { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover-picker text { position: relative; padding: 10rpx 20rpx; border-radius: 30rpx; background: #ffffffdd; }
+.city-row { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; width: 100%; min-height: 72rpx; }

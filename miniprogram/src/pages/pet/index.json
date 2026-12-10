@@ -1,1 +1,9 @@
-{"navigationBarTitleText":"宠物档案"}
+{
+  "navigationBarTitleText": "宠物档案",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-form-item": "/vendor/tdesign/form-item/form-item"
+  }
+}

@@ -1,0 +1,12 @@
+<view class="page">
+  <view class="panel"><view class="title">举报 {{name}}</view><view class="minor">请选择符合情况的原因，管理员会根据举报内容进行审核。</view></view>
+  <t-form><view class="panel">
+    <t-form-item label="举报原因" label-align="top"><t-checkbox-group value="{{selected}}" bind:change="reasonChange"><view class="reasons"><t-checkbox wx:for="{{reasons}}" wx:key="*this" value="{{item}}" label="{{item}}"/></view></t-checkbox-group></t-form-item>
+    <t-form-item label="补充说明" label-align="top"><t-textarea value="{{content}}" maxlength="1000" placeholder="请描述你遇到的问题（选填）" bind:change="contentChange"/></t-form-item>
+  </view><view class="panel"><view class="label">证据截图 <text class="minor">选填，最多4张</text></view><view class="evidence">
+    <view wx:for="{{photos}}" wx:key="id" class="evidence-item"><pet-photo src="{{item.url}}" mode="aspectFill"/><t-button size="small" theme="danger" variant="text" data-index="{{index}}" bindtap="removePhoto">移除</t-button></view>
+    <t-button wx:if="{{photos.length<4}}" size="small" shape="round" icon="add" loading="{{uploading}}" bindtap="addEvidence">添加截图</t-button>
+  </view></view>
+  <t-button block theme="danger" shape="round" loading="{{saving}}" disabled="{{uploading}}" bindtap="submit">提交举报</t-button></t-form>
+</view>
+<t-message id="feedback"/>

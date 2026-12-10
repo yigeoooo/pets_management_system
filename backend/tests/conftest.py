@@ -79,7 +79,7 @@ def actors(app):
 def app(temporary_database):
     with temporary_database() as config:
         with psycopg.connect(**db_options(config), autocommit=True) as conn:
-            conn.execute(INSTALLER.read_text())
+            conn.execute(INSTALLER.read_text(encoding="utf-8"))
         app = create_app(config)
         with app.app_context():
             client, bucket = storage()

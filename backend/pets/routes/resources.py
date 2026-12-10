@@ -20,12 +20,14 @@ def upload():
 
 @resources.get("/media/<signature>")
 def image(signature):
-    chunks, item, close = media.open_image(Repository(session()), signature)
+    chunks, content_type, length, close = media.open_image(
+        Repository(session()), signature, request.args.get("size")
+    )
     response = Response(
         chunks,
-        content_type=item.content_type,
+        content_type=content_type,
         headers={
-            "Content-Length": str(item.byte_size),
+            "Content-Length": str(length),
             "Cache-Control": "private, max-age=600",
             "X-Content-Type-Options": "nosniff",
         },

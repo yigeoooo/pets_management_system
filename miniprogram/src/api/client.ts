@@ -103,6 +103,12 @@ export function uploadPhoto(filePath: string): Promise<Photo> {
 export async function choosePhotos(count: number): Promise<Photo[]> {
   return Promise.all((await choosePhotoPaths(count)).map(uploadPhoto));
 }
+export function nonce() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const n = Math.floor(Math.random() * 16);
+    return (c === "x" ? n : (n & 3) | 8).toString(16);
+  });
+}
 export function go(page: string, query: Record<string, string | number> = {}) {
   const qs = Object.entries(query)
     .map(([k, v]) => k + "=" + encodeURIComponent(v))
@@ -114,6 +120,18 @@ export function confirm(content: string): Promise<boolean> {
 }
 export function warn(e: unknown) {
   wx.showToast({ title: errorText(e), icon: "none" });
+}
+export function loginRequired() {
+  if (account()) return true;
+  wx.showModal({
+    title: "登录后继续",
+    content: "登录后即可发布、点赞、评论和发送私信。",
+    confirmText: "去登录",
+    success: (result: { confirm: boolean }) => {
+      if (result.confirm) wx.switchTab({ url: "/pages/me/index" });
+    },
+  });
+  return false;
 }
 export type Tap = WechatMiniprogram.TouchEvent;
 export type Input = WechatMiniprogram.Input;

@@ -1,0 +1,14 @@
+{
+  "navigationBarTitleText": "举报用户",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-checkbox-group": "/vendor/tdesign/checkbox-group/checkbox-group",
+    "t-checkbox": "/vendor/tdesign/checkbox/checkbox",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-form-item": "/vendor/tdesign/form-item/form-item",
+    "t-textarea": "/vendor/tdesign/textarea/textarea",
+    "pet-photo": "/components/photo/index",
+    "t-icon": "/vendor/tdesign/icon/icon",
+    "t-message": "/vendor/tdesign/message/message"
+  }
+}

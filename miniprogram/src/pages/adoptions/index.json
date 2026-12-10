@@ -1,0 +1,16 @@
+{
+  "navigationBarTitleText": "领养",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-tag": "/vendor/tdesign/tag/tag",
+    "t-search": "/vendor/tdesign/search/search",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-dropdown-menu": "/vendor/tdesign/dropdown-menu/dropdown-menu",
+    "t-dropdown-item": "/vendor/tdesign/dropdown-item/dropdown-item"
+  }
+}

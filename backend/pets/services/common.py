@@ -1,11 +1,22 @@
 from datetime import UTC, datetime
 
-from ..models import Notice
+from flask import current_app
+from sqlalchemy import String, cast, select
+
+from ..models import Notice, User
 from ..support import ApiError, uuid
 
 
 def now():
     return datetime.now(UTC)
+
+
+def moderator_ids():
+    configured = [value.strip() for value in current_app.config.get("MODERATOR_USER_IDS", "").split(",") if value.strip()]
+    return select(User.id).where(
+        User.ban_reason.is_(None),
+        User.moderator.is_(True) | cast(User.id, String).in_(configured),
+    )
 
 
 def photos(repo, user, data, limit, existing=()):
@@ -21,6 +32,15 @@ def photos(repo, user, data, limit, existing=()):
     return ids
 
 
-def notify(repo, user, recipient, kind, post=None):
+def notify(repo, user, recipient, kind, post=None, *, message=None, comment=None, conversation=None):
     if recipient != user:
-        repo.add(Notice, recipient_id=recipient, actor_id=user, kind=kind, post_id=post)
+        repo.add(
+            Notice,
+            recipient_id=recipient,
+            actor_id=user,
+            kind=kind,
+            post_id=post,
+            message_id=message,
+            comment_id=comment,
+            conversation_id=conversation,
+        )

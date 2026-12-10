@@ -1,0 +1,8 @@
+<view class="page">
+  <view wx:for="{{items}}" wx:key="id" class="entry" data-id="{{item.id}}" bindtap="open">
+    <view class="title">{{item.title}}</view><view class="body">{{item.body || '[图片评论]'}}</view>
+    <view class="minor">{{item.created_at}}<text wx:if="{{item.unavailable}}"> · 帖子已下架或删除</text></view>
+  </view>
+  <view wx:if="{{loading}}" class="state"><t-loading text="正在加载评论"/></view>
+  <t-empty wx:elif="{{!items.length}}" description="还没有发出的评论"/>
+</view>

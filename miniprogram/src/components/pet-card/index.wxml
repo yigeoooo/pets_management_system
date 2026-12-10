@@ -1,0 +1,9 @@
+<view class="card">
+  <t-swiper wx:if="{{pet.images.length>1}}" list="{{pet.thumbnails}}" height="600rpx" autoplay="{{false}}" navigation="{{ {type:'fraction'} }}" image-props="{{ {lazy:true,mode:'aspectFit'} }}" bind:click="preview"/>
+  <pet-photo wx:elif="{{pet.images.length}}" class="single" lazy mode="aspectFit" src="{{pet.images[0]}}" bindtap="preview"/>
+  <view class="details">
+    <view class="name-row"><text class="pet-name">{{pet.name}}</text><slot/></view>
+    <view class="facts"><text>{{pet.species}}</text><text wx:if="{{pet.breed}}">{{pet.breed}}</text><text wx:if="{{pet.sex==='male' || pet.sex==='female'}}">{{pet.sex==='male'?'公':'母'}}</text><text wx:if="{{pet.birth_date}}">生日 {{pet.birth_date}}</text></view>
+    <view wx:if="{{pet.description}}" class="description">{{pet.description}}</view>
+  </view>
+</view>

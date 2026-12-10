@@ -1,0 +1,8 @@
+:host { display:block; margin:16rpx 0; }
+.card { overflow:hidden; border-radius:24rpx; background:var(--surface); border:1rpx solid var(--line); }
+.single { width:100%; height:600rpx; }
+.details { padding:20rpx 24rpx; }
+.name-row,.facts { display:flex; align-items:center; gap:14rpx; }
+.pet-name { flex:1; min-width:0; font-size:32rpx; font-weight:650; overflow-wrap:anywhere; }
+.facts { flex-wrap:wrap; margin-top:8rpx; font-size:24rpx; color:var(--muted); }
+.description { margin-top:12rpx; white-space:pre-wrap; overflow-wrap:anywhere; }

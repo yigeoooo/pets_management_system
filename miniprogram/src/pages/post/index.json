@@ -1,1 +1,21 @@
-{"navigationBarTitleText":"帖子详情"}
+{
+  "navigationBarTitleText": "帖子详情",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-dropdown-menu": "/vendor/tdesign/dropdown-menu/dropdown-menu",
+    "t-dropdown-item": "/vendor/tdesign/dropdown-item/dropdown-item",
+    "t-comment": "/vendor/tdesign/comment/comment",
+    "t-popup": "/vendor/tdesign/popup/popup",
+    "t-cell": "/vendor/tdesign/cell/cell",
+    "t-tag": "/vendor/tdesign/tag/tag",
+    "reason-dialog": "/components/reason/index",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-swiper": "/vendor/tdesign/swiper/swiper",
+    "t-dialog": "/vendor/tdesign/dialog/dialog",
+    "t-textarea": "/vendor/tdesign/textarea/textarea"
+  }
+}

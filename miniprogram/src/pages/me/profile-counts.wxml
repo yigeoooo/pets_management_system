@@ -1,0 +1,8 @@
+<template name="profile-counts">
+  <view class="profile-counts">
+    <view><text>{{p.following_count || 0}}</text>关注</view>
+    <view><text>{{p.follower_count || 0}}</text>粉丝</view>
+    <view><text>{{p.received_comments || 0}}</text>收到评论</view>
+    <view><text>{{p.received_likes || 0}}</text>收到点赞</view>
+  </view>
+</template>

@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 from flask import current_app
 
-from ..models import Block, Friendship, LoginSession, Profile
+from ..models import Block, Follow, Friendship, LoginSession, Profile, User
 from ..repositories.accounts import AccountRepository
 from ..repositories.base import fields
 from ..support import ApiError, string, token_hash, uuid
@@ -79,20 +79,28 @@ class Accounts:
         return {"token": token, "user_id": key, "expires_at": expires}
 
     def profile(self, user):
-        return fields(
+        profile = fields(
             self.repo.get(Profile, user),
             "user_id",
             "nickname",
             "bio",
             "city",
             "avatar_id",
+            "cover_id",
             "accepts_strangers",
+            "posts_public", "pets_public", "history_public",
         )
+
+        profile["account_number"] = self.repo.get(User, user).account_number
+        profile.update(self.repo.profile_counts(user))
+        return profile
 
     def edit(self, user, data):
         avatar = uuid(data["avatar_id"]) if data.get("avatar_id") else None
-        if avatar and not self.repo.owns_media(user, [avatar]):
-            raise ApiError("头像不存在或无法使用")
+        cover = uuid(data["cover_id"]) if data.get("cover_id") else None
+        images = [image for image in (avatar, cover) if image]
+        if images and not self.repo.owns_media(user, images):
+            raise ApiError("图片不存在或无法使用")
         if not isinstance(data.get("accepts_strangers"), bool):
             raise ApiError("请选择是否接收陌生人私信")
         profile = self.repo.get(Profile, user)
@@ -100,6 +108,13 @@ class Accounts:
         profile.bio = string(data, "bio", 500)
         profile.city = string(data, "city", 50)
         profile.avatar_id = avatar
+        if "cover_id" in data:
+            profile.cover_id = cover
+        for name in ("posts_public", "pets_public", "history_public"):
+            if name in data:
+                if not isinstance(data[name], bool):
+                    raise ApiError("主页开放设置无效")
+                setattr(profile, name, data[name])
         profile.accepts_strangers = data["accepts_strangers"]
         return self.profile(user)
 
@@ -110,7 +125,21 @@ class Accounts:
         relation = self.repo.get(Friendship, tuple(sorted((user, peer))))
         return dict(
             fields(profile, "user_id", "nickname", "avatar_id", "bio", "city"),
+            posts_public=profile.posts_public,
+            pets_public=profile.pets_public,
+            history_public=profile.history_public,
+            account_number=self.repo.get(User, peer).account_number,
             friend_status=relation.status if relation else None,
             requester_id=relation.requester_id if relation else None,
             blocked_by_me=bool(self.repo.get(Block, (user, peer))),
+            following=bool(user and self.repo.get(Follow, (user, peer))),
+            **self.repo.profile_counts(peer),
         )
+
+    def visibility(self, user, data):
+        profile = self.repo.get(Profile, user)
+        for name in ("posts_public", "pets_public", "history_public"):
+            if name not in data or not isinstance(data[name], bool):
+                raise ApiError("请设置三个主页板块的开放权限")
+            setattr(profile, name, data[name])
+        return self.profile(user)

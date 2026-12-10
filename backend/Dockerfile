@@ -12,7 +12,8 @@ RUN pip install --no-cache-dir uv==0.9.18 \
 
 COPY pets/ pets/
 COPY migrations/ migrations/
-RUN sed -i 's/\r$//' migrations/*.sql
+COPY cloudrun.sh ./
+RUN sed -i 's/\r$//' migrations/*.sql cloudrun.sh
 
 EXPOSE 80
-CMD ["sh", "-c", "python -m pets.migrate && exec gunicorn --bind 0.0.0.0:80 --workers 2 --threads 4 --timeout 60 'pets:create_app()'"]
+CMD ["bash", "cloudrun.sh"]

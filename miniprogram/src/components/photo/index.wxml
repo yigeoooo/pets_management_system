@@ -1,0 +1,1 @@
+<t-image src="{{displaySrc}}" mode="{{mode}}" lazy="{{lazy}}" webp width="100%" height="100%" loading="slot" error="图片暂不可用" t-class="frame" t-class-image="{{ready?'picture visible':'picture'}}" bind:load="loaded" bind:error="fallback"/>

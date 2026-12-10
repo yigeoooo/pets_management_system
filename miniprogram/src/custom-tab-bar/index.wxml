@@ -1,0 +1,7 @@
+<view class="dock">
+  <button wx:for="{{tabs}}" wx:key="route" class="nav {{active===item.route?'chosen':''}}" data-route="{{item.route}}" bindtap="selectTab" aria-label="{{item.label}}">
+    <text wx:if="{{item.route==='publish'}}" class="plus">＋</text>
+    <t-badge wx:elif="{{item.route==='inbox'}}" count="{{unread}}" max-count="{{99}}"><text>{{item.label}}</text></t-badge>
+    <text wx:else>{{item.label}}</text>
+  </button>
+</view>

@@ -1,0 +1,32 @@
+<template name="byline">
+  <view class="byline">
+    <pet-photo size="avatar" wx:if="{{p.avatar}}" class="avatar" src="{{p.avatar}}" mode="aspectFill"/>
+    <view wx:else class="avatar face"><t-icon name="user" size="22rpx"/></view>
+    <text class="author">{{p.author_name}}</text>
+    <view class="card-like-count {{p.liked?'liked':''}}" aria-label="{{p.like_count || 0}} 个赞">
+      <t-icon name="{{p.liked?'heart-filled':'heart'}}" size="25rpx"/><text>{{p.like_count || 0}}</text>
+    </view>
+  </view>
+</template>
+<template name="card-meta">
+          <view class="card-meta" wx:if="{{card.label || card.location_name || card.adoption_city}}">
+            <t-tag wx:if="{{card.label}}" theme="{{card.adoption_status==='open'?'success':'default'}}" variant="light" size="small">{{card.label}}</t-tag>
+            <text wx:if="{{card.location_name || card.adoption_city}}"><t-icon name="location" size="20rpx"/> {{card.location_name || card.adoption_city}}</text>
+          </view>
+</template>
+<template name="feed-card">
+        <view wx:if="{{card.pin_order}}" class="pin-badge">
+          <t-tag theme="primary" variant="dark" shape="round" size="medium" icon="pin-filled">管理员置顶</t-tag>
+        </view>
+        <view wx:if="{{card.photos.length}}" class="cover">
+          <pet-photo class="feed-photo" lazy mode="aspectFill" src="{{card.photos[0]}}" style="height: {{card.coverHeight}}rpx"/>
+          <view class="cover-meta"><template is="card-meta" data="{{card}}"/></view>
+          <text wx:if="{{card.photos.length>1}}" class="multi">{{card.photos.length}} 图</text>
+        </view>
+        <view class="{{card.photos.length?'note-text':'text-note'}}">
+          <template wx:if="{{!card.photos.length}}" is="card-meta" data="{{card}}"/>
+          <text wx:if="{{!card.photos.length && card.body}}" class="excerpt">{{card.body}}</text>
+          <text class="note-title">{{card.title}}</text>
+          <template is="byline" data="{{p:card}}"/>
+        </view>
+</template>

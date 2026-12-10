@@ -19,7 +19,9 @@ from ..support import ApiError
 
 
 class ProviderError(Exception):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 def invoke(path, data, token=None):
@@ -36,7 +38,7 @@ def invoke(path, data, token=None):
         raise ProviderError("微信服务暂不可用") from None
     if not isinstance(result, dict) or result.get("errcode", 0) != 0:
         code = result.get("errcode") if isinstance(result, dict) else None
-        raise ProviderError(f"微信接口异常（{code}）")
+        raise ProviderError(f"微信接口异常（{code}）", code)
     return result
 
 

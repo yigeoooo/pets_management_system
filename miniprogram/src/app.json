@@ -10,39 +10,55 @@
     "pages/person/index",
     "pages/pet/index",
     "pages/edit-profile/index",
-    "pages/review/index"
+    "pages/review/index",
+    "pages/review-user/index",
+    "pages/report/index",
+    "pages/outgoing-comments/index",
+    "pages/adoptions/index",
+    "pages/activity/index"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于显示当前城市的帖子及选择发帖地点"
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation",
+    "getLocation"
   ],
   "window": {
-    "navigationBarTitleText": "毛茸邻里",
-    "navigationBarBackgroundColor": "#f7f8f7",
+    "navigationBarTitleText": "绒宠邻里",
+    "navigationBarBackgroundColor": "#fff8ef",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f8f7"
+    "backgroundColor": "#fbf5ed"
   },
   "tabBar": {
-    "color": "#62706a",
-    "selectedColor": "#bc3f55",
-    "backgroundColor": "#ffffff",
+    "color": "#79685c",
+    "selectedColor": "#ab492b",
+    "backgroundColor": "#fffbf6",
     "list": [
       {
         "pagePath": "pages/feed/index",
-        "text": "社区"
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/adoptions/index",
+        "text": "领养"
       },
       {
         "pagePath": "pages/inbox/index",
         "text": "消息"
       },
       {
-        "pagePath": "pages/friends/index",
-        "text": "好友"
-      },
-      {
         "pagePath": "pages/me/index",
-        "text": "我的"
+        "text": "我"
       }
-    ]
+    ],
+    "custom": true
   },
   "usingComponents": {
-    "t-icon": "/vendor/tdesign/icon/icon"
+    "t-icon": "/vendor/tdesign/icon/icon",
+    "pet-photo": "/components/photo/index"
   },
   "lazyCodeLoading": "requiredComponents"
 }

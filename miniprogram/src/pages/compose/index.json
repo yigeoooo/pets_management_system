@@ -1,1 +1,11 @@
-{"navigationBarTitleText":"写帖子"}
+{
+  "navigationBarTitleText": "写帖子",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-popup": "/vendor/tdesign/popup/popup",
+    "t-cell": "/vendor/tdesign/cell/cell",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-form-item": "/vendor/tdesign/form-item/form-item"
+  }
+}

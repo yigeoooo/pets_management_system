@@ -55,3 +55,10 @@ def block(user_id):
 @authenticated
 def blocks():
     return {"items": service().blocks()}
+
+
+@social.route("/users/<int:user_id>/follow", methods=["PUT", "DELETE"])
+@authenticated
+def follow(user_id):
+    service().follow(user_id, request.method == "PUT")
+    return "", 204

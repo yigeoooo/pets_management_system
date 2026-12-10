@@ -1,0 +1,4 @@
+.dock { position:fixed; z-index:9; bottom:0; left:0; right:0; display:flex; align-items:center; background:#fffbf6; border-top:1rpx solid #eee1d5; padding:8rpx 0 calc(8rpx + env(safe-area-inset-bottom)); }
+.nav { flex:1; padding:14rpx 0; border:0; background:transparent; color:#77665c; line-height:1.4; font-size:30rpx; }
+.nav::after { border:0; } .chosen { font-weight:700; color:#943c24; }
+.plus { display:inline-block; width:84rpx; border-radius:18rpx; color:white; background:#ae492c; font-size:45rpx; line-height:60rpx; }

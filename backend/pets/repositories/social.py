@@ -1,6 +1,6 @@
 from sqlalchemy import and_, case, exists, func, or_, select
 
-from ..models import Block, Conversation, Friendship, Message, Profile
+from ..models import Block, Conversation, Friendship, Message, Profile, User
 from .base import Repository
 
 
@@ -48,6 +48,7 @@ class SocialRepository(Repository):
             select(
                 Profile.user_id,
                 Profile.nickname,
+                User.account_number,
                 Profile.avatar_id,
                 f.user_low,
                 f.user_high,
@@ -55,6 +56,7 @@ class SocialRepository(Repository):
                 f.status,
                 f.updated_at,
             )
+            .select_from(Profile).join(User, User.id == Profile.user_id)
             .join(f, Profile.user_id == peer_column(f, user))
             .where(
                 or_(f.user_low == user, f.user_high == user),

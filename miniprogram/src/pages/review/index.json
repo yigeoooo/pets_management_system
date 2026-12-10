@@ -1,1 +1,13 @@
-{"navigationBarTitleText":"管理员工作台"}
+{
+  "navigationBarTitleText": "管理员工作台",
+  "usingComponents": {
+    "t-dialog": "/vendor/tdesign/dialog/dialog",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-form-item": "/vendor/tdesign/form-item/form-item",
+    "t-button": "/vendor/tdesign/button/button",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-search": "/vendor/tdesign/search/search",
+    "reason-dialog": "/components/reason/index",
+    "t-message": "/vendor/tdesign/message/message"
+  }
+}

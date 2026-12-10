@@ -1,21 +1,37 @@
 <view class="page">
   <view class="title">{{id?'编辑帖子':kind==='adoption'?'发布领养':'分享日常'}}</view>
-  <view class="label">照片 <text class="minor">{{photos.length}} / 9</text></view>
+  <view wx:if="{{loading}}" class="state"><t-loading text="正在加载"/></view>
+  <view wx:elif="{{failed}}" class="state"><t-button size="small" bindtap="retryLoad">重新加载</t-button></view>
+  <t-form wx:else label-align="top" data="{{ {title:title,body:body,city:city,requirements:requirements} }}"><view class="panel"><view class="label">照片 <text class="minor">{{photos.length}} / 9</text></view>
   <view class="photo-grid">
     <view class="tile" wx:for="{{photos}}" wx:key="key">
-      <image src="{{item.url}}" mode="aspectFill" bindtap="preview" data-src="{{item.url}}"/>
-      <button class="delete" aria-label="移除照片" data-key="{{item.key}}" bindtap="remove"><t-icon name="close" size="26rpx"/></button>
-      <button wx:if="{{item.state==='failed'}}" class="retry" data-key="{{item.key}}" bindtap="retry">失败 · 重试</button>
+      <pet-photo src="{{item.url}}" mode="aspectFill" bindtap="preview" data-src="{{item.url}}" class="fill-image"/>
+      <button class="native-button delete" aria-label="移除照片" data-key="{{item.key}}" bindtap="remove"><t-icon name="close" size="26rpx"/></button>
+      <button wx:if="{{item.state==='failed'}}" class="native-button retry" data-key="{{item.key}}" bindtap="retry">失败 · 重试</button>
       <text wx:elif="{{item.state==='uploading'}}" class="uploading">上传中</text>
     </view>
-    <button class="tile tile-add" wx:if="{{photos.length<9}}" bindtap="add"><t-icon name="camera" size="44rpx"/>添加照片</button>
+    <button class="native-button tile tile-add" wx:if="{{photos.length<9}}" bindtap="add"><t-icon name="camera" size="44rpx"/>添加照片</button>
   </view>
-  <text class="label">标题</text><input placeholder="给帖子起个标题" maxlength="80" value="{{title}}" data-key="title" bindinput="field"/>
-  <text class="label">正文</text><textarea placeholder="写下想分享的事…" maxlength="3000" value="{{body}}" data-key="body" bindinput="field"/>
+  </view><view class="panel"><t-form-item label="标题" name="title"><input class="form-input" placeholder="给帖子起个标题" maxlength="80" value="{{title}}" data-key="title" bindinput="field"/></t-form-item>
+  </view>
+  <view class="writing-panel">
+    <t-form-item label="正文" name="body" custom-style="padding:0" content-align="left">
+      <textarea class="post-prose body-editor" placeholder="写下想分享的事…" maxlength="3000" auto-height disable-default-padding cursor-spacing="24" value="{{body}}" data-key="body" bindinput="field"/>
+    </t-form-item>
+  </view>
+  <view class="panel">
+  <view class="row"><t-button variant="text" icon="location" bindtap="chooseLocation">{{location || '选择地点（选填）'}}</t-button><t-button wx:if="{{location}}" variant="text" size="small" bindtap="clearLocation">移除</t-button></view>
+  <picker mode="region" bindchange="selectCity"><view class="form-picker">省份/城市 · {{locationRegion || '手动选择，用于同城展示'}} <t-icon name="chevron-down"/></view></picker>
   <block wx:if="{{kind==='adoption'}}">
-    <text class="label">交接城市</text><input placeholder="填写城市" value="{{city}}" data-key="city" bindinput="field"/>
-    <text class="label">领养条件</text><textarea placeholder="选填" value="{{requirements}}" data-key="requirements" bindinput="field"/>
+    <t-form-item label="交接省份/城市" name="city"><input class="form-input" placeholder="例如四川省/成都市" value="{{city}}" data-key="city" bindinput="field"/><picker mode="region" bindchange="selectAdoptionCity"><view class="form-picker">手动选择省份和城市</view></picker></t-form-item>
+    <t-form-item label="领养条件" name="requirements"><textarea class="form-area" placeholder="选填" value="{{requirements}}" data-key="requirements" bindinput="field"/></t-form-item>
   </block>
-  <block wx:if="{{pets.length && !id}}"><picker range="{{pets}}" range-key="name" bindchange="pet">{{petIndex?pets[petIndex-1].name:'关联我的宠物（选填）'}}</picker><text wx:if="{{petIndex}}" class="link" bindtap="clearPet">取消关联</text></block>
-  <button class="primary submit" loading="{{busy}}" bindtap="submit">{{id?'保存修改':'发布'}}</button>
+  <block wx:if="{{pets.length && !id}}"><picker class="form-picker" range="{{pets}}" range-key="name" bindchange="pet">{{petIndex?pets[petIndex-1].name:'关联我的宠物（选填）'}}</picker><text wx:if="{{petIndex}}" class="link" bindtap="clearPet">取消关联</text></block>
+  </view><t-button block theme="primary" shape="round" loading="{{busy}}" bindtap="submit">{{id?'保存修改':'发布'}}</t-button></t-form>
+  <t-popup visible="{{mentionSheet}}" placement="bottom" bind:visible-change="closeMention">
+    <view class="friend-sheet"><view class="name">选择要@的好友</view><scroll-view scroll-y class="friend-options">
+      <t-cell wx:for="{{friends}}" wx:key="user_id" title="{{item.nickname}}" description="账号 {{item.account_number}}" data-id="{{item.user_id}}" bind:click="selectMention"/>
+      <view wx:if="{{!friends.length}}" class="state">还没有好友</view></scroll-view>
+      <t-button block variant="text" bindtap="closeMention">取消</t-button></view>
+  </t-popup>
 </view>

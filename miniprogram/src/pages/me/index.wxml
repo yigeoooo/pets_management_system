@@ -1,42 +1,86 @@
-<block wx:if="{{p}}">
-  <view class="profile-cover">
+<import src="./profile-counts.wxml"/>
+<view wx:if="{{p || !signedIn}}" class="me-page">
+  <view wx:if="{{p}}" class="profile-cover" bindtap="changeCover">
+    <pet-photo wx:if="{{cover}}" class="cover-image" src="{{cover}}" mode="aspectFill"/>
+    <view class="cover-shade"/>
     <view class="identity">
-      <image wx:if="{{avatar}}" class="portrait" src="{{avatar}}" mode="aspectFill"/>
+      <pet-photo size="avatar" wx:if="{{avatar}}" class="portrait" src="{{avatar}}" mode="aspectFill"/>
       <view wx:else class="portrait face"><t-icon name="user" size="54rpx"/></view>
-      <view class="identity-copy"><view class="nickname">{{p.nickname}}</view><view class="account">账号 {{p.user_id}}　{{p.city}}</view></view>
-      <button class="edit" bindtap="edit"><t-icon name="edit" size="24rpx"/>编辑资料</button>
+      <view class="identity-copy"><view class="nickname">{{p.nickname}}</view><view class="account">账号 {{p.account_number}}<text wx:if="{{p.city}}">　{{p.city}}</text></view></view>
+      <view class="cover-actions">
+      <t-button block size="small" shape="round" icon="image" catchtap="changeCover">更换背景</t-button>
+      <t-button block size="small" shape="round" icon="edit" catchtap="edit">编辑资料</t-button>
+      </view>
     </view>
+    <template is="profile-counts" data="{{p}}"/>
     <view wx:if="{{p.bio}}" class="bio">{{p.bio}}</view>
-    <text wx:else class="bio" bindtap="edit">填写个人简介</text>
+    <text wx:else class="bio" catchtap="edit">填写个人简介</text>
     <view wx:if="{{p.ban_reason}}" class="bio">账号已封禁 · {{p.ban_reason}}</view>
+  </view>
+  <view wx:else class="profile-cover">
+    <view class="cover-shade"/>
+    <view class="identity" bindtap="login">
+      <view class="portrait face"><t-icon name="user" size="54rpx"/></view>
+      <view class="identity-copy"><view class="nickname">{{loggingIn?'登录中…':'点击登录'}}</view><view class="account">微信登录后可发布和互动</view></view>
+    </view>
+    <template is="profile-counts" data="{{p}}"/>
+    <t-form data="{{ {loginName:loginName} }}"><view wx:if="{{local}}" class="actions"><input class="local-input" placeholder="本地测试账号" value="{{loginName}}" bindinput="nameInput"/><t-button size="small" shape="round" data-local="true" bindtap="login">本地登录</t-button></view></t-form>
   </view>
   <view class="profile-main">
     <view class="sections">
-      <view class="section {{section==='posts'?'chosen':''}}" data-section="posts" bindtap="selectSection">我的发布</view>
-      <view class="section {{section==='pets'?'chosen':''}}" data-section="pets" bindtap="selectSection">我的宠物</view>
+      <view class="section {{section==='posts'?'chosen':''}}" data-section="posts" bindtap="selectSection">我的发布<t-icon wx:if="{{!p.posts_public}}" name="lock-on" size="22rpx"/></view>
+      <view class="section {{section==='pets'?'chosen':''}}" data-section="pets" bindtap="selectSection">我的宠物<t-icon wx:if="{{!p.pets_public}}" name="lock-on" size="22rpx"/></view>
+      <view class="section {{section==='history'?'chosen':''}}" data-section="history" bindtap="selectSection">浏览记录<t-icon wx:if="{{!p.history_public}}" name="lock-on" size="22rpx"/></view>
     </view>
     <block wx:if="{{section==='posts'}}">
       <view class="notes">
         <view wx:for="{{posts}}" wx:key="id" class="note" data-id="{{item.id}}" bindtap="openPost">
-          <image wx:if="{{item.photos.length}}" lazy-load class="cover-photo" src="{{item.photos[0]}}" mode="aspectFill"/>
+          <t-swiper wx:if="{{item.photos.length>1}}" list="{{item.thumbnails}}" height="300rpx" autoplay="{{false}}" navigation="{{ {type:'dots'} }}" image-props="{{ {lazy:true} }}" data-id="{{item.id}}" bind:click="openPost"/>
+          <pet-photo wx:elif="{{item.photos.length}}" lazy class="cover-photo" src="{{item.photos[0]}}" mode="aspectFill"/>
           <view class="note-copy {{!item.photos.length?'text-only':''}}">
             <text class="category">{{item.kind==='adoption'?'领养':'日常'}}</text>
+            <t-tag wx:if="{{item.author_hidden}}" size="small" variant="light" icon="lock-on">已隐藏</t-tag>
             <view class="note-title">{{item.title}}</view>
             <view wx:if="{{!item.photos.length && item.body}}" class="excerpt">{{item.body}}</view>
           </view>
           <view class="note-footer"><text>{{item.reviewLabel || item.day}}</text><text><t-icon name="heart" size="22rpx"/> {{item.like_count}}</text></view>
         </view>
       </view>
-      <view wx:if="{{loading}}" class="empty">加载中…</view>
+      <view wx:if="{{loading}}" class="state"><t-loading text="正在加载帖子"/></view>
       <view wx:elif="{{failed}}" class="empty"><button bindtap="retryPosts">重新加载帖子</button></view>
       <view wx:elif="{{!posts.length && !p.ban_reason}}" class="empty">还没有发布过帖子</view>
     </block>
-    <view wx:else class="pets">
-      <view wx:for="{{pets}}" wx:key="id" class="entry bar" bindtap="pet" data-id="{{item.id}}"><text class="name">{{item.name}}</text><text class="minor">{{item.species}} <t-icon name="chevron-right"/></text></view>
-      <view wx:if="{{!pets.length}}" class="empty">还没有宠物档案</view>
-      <button class="primary" bindtap="pet"><t-icon name="add"/>登记宠物</button>
+    <view wx:elif="{{section==='pets'}}" class="pets">
+      <pet-card wx:for="{{pets}}" wx:key="id" pet="{{item}}">
+        <t-button size="small" shape="round" variant="text" icon="edit" data-id="{{item.id}}" bindtap="pet">编辑档案</t-button>
+      </pet-card>
+      <view wx:if="{{petsLoading}}" class="state"><t-loading text="正在加载宠物"/></view>
+      <view wx:elif="{{petsFailed}}" class="state"><t-button size="small" variant="text" bindtap="retryPets">重新加载宠物档案</t-button></view>
+      <view wx:elif="{{!pets.length}}" class="empty">
+        <t-empty icon="image" description="{{!p ? '登录后可查看宠物档案' : p.ban_reason ? '暂无可展示的宠物档案' : '还没有登记宠物，展开下方「账号设置」，点击「登记宠物」即可添加。'}}"/>
+      </view>
     </view>
-    <view class="utilities"><button wx:if="{{p.can_moderate}}" bindtap="review">管理员工作台</button><button bindtap="logout">退出账号</button></view>
+    <view wx:else class="history-list">
+      <view wx:for="{{history}}" wx:key="id" class="history-row {{item.unavailable?'unavailable':''}}" data-id="{{item.id}}" bindtap="openVisit"><view class="name">{{item.title}}</view><view class="minor">{{item.viewed_at}}<text wx:if="{{item.unavailable}}"> · 已隐藏、下架或删除</text></view></view>
+      <view wx:if="{{historyLoading}}" class="state"><t-loading text="正在加载浏览记录"/></view>
+      <view wx:elif="{{historyFailed}}" class="state"><t-button size="small" bindtap="retryHistory">重新加载浏览记录</t-button></view>
+      <view wx:elif="{{!history.length}}" class="empty">还没有浏览记录</view>
+      <t-button wx:if="{{historyMore && !historyLoading && !historyFailed}}" size="small" bindtap="loadMoreHistory">查看更多</t-button>
+    </view>
+    <view wx:if="{{p}}" class="utilities">
+      <view wx:if="{{p.can_moderate}}" class="cell-panel"><t-cell title="管理员工作台" left-icon="usergroup" arrow hover bind:click="review"/></view>
+      <view class="cell-panel"><t-collapse><t-collapse-panel value="settings" header="账号设置" header-left-icon="setting">
+        <t-cell wx:if="{{!p.ban_reason}}" title="登记宠物" left-icon="add-circle" arrow hover bind:click="pet"/>
+        <t-cell wx:if="{{!p.ban_reason}}" title="主页板块权限" description="设置发布、宠物和浏览记录的公开范围" left-icon="lock-on" arrow hover bind:click="showVisibility"/>
+        <t-cell wx:for="{{reminders}}" wx:key="id" wx:if="{{!p.ban_reason}}" title="订阅下次{{item.label}}微信提醒" left-icon="notification" arrow data-id="{{item.id}}" bind:click="subscribe"/>
+        <view class="logout-row"><t-button size="small" theme="danger" variant="text" shape="round" bindtap="logout">退出账号</t-button></view>
+      </t-collapse-panel></t-collapse></view>
+    </view>
   </view>
-</block>
-<view wx:else class="empty"><button wx:if="{{!signedIn}}" bindtap="home">前往登录</button><button wx:elif="{{profileFailed}}" bindtap="onShow">重新加载个人主页</button><text wx:else>加载中…</text></view>
+</view>
+<view wx:else class="empty"><t-button size="small" shape="round" wx:if="{{profileFailed}}" bindtap="onShow">重新加载个人主页</t-button><t-skeleton wx:else theme="paragraph" animation="gradient"/></view>
+
+<t-message id="feedback"/>
+<t-dialog visible="{{visibilityDialog}}" title="主页板块权限" confirm-btn="保存" cancel-btn="取消" bind:confirm="saveVisibility" bind:cancel="closeVisibility" bind:close="closeVisibility">
+  <view slot="content"><view class="permission-intro">勾选后，其他人可在你的主页查看。关闭“我的发布”也会让帖子从社区刷帖中隐藏。</view><t-checkbox-group value="{{visibilitySelection}}" bind:change="changeVisibility"><view class="permission-options"><t-checkbox value="posts" label="我的发布"/><t-checkbox value="pets" label="我的宠物"/><t-checkbox value="history" label="浏览记录"/></view></t-checkbox-group></view>
+</t-dialog>

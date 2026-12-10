@@ -11,7 +11,7 @@ def main():
     archive.parent.mkdir(exist_ok=True)
     files = [
         *(ROOT / name for name in (
-            "Dockerfile", ".dockerignore", "pyproject.toml", "uv.lock"
+            "Dockerfile", ".dockerignore", "cloudrun.sh", "pyproject.toml", "uv.lock"
         )),
         *sorted((ROOT / "pets").rglob("*.py")),
         *sorted((ROOT / "migrations").glob("*.sql")),

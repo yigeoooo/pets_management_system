@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from shutil import which
 from subprocess import run
 from threading import Thread
 
@@ -10,7 +11,7 @@ from werkzeug.serving import make_server
 def test_two_users_through_compiled_pages(app, tmp_path):
     frontend = Path(__file__).resolve().parents[2] / "miniprogram"
     env = {**os.environ, "APP_ENV": "local", "API_ORIGIN": "http://127.0.0.1:5080"}
-    run(["npm", "run", "build"], cwd=frontend, env=env, check=True, timeout=90)
+    run([which("npm") or "npm", "run", "build"], cwd=frontend, env=env, check=True, timeout=90)
     image = tmp_path / "pet.png"
     Image.new("RGB", (12, 10), "pink").save(image)
     server = make_server("127.0.0.1", 0, app, threaded=True)

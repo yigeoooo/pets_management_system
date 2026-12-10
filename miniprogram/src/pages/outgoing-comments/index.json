@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "发出的评论",
+  "usingComponents": {
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading"
+  }
+}

@@ -1,1 +1,12 @@
-{"navigationBarTitleText":"好友"}
+{
+  "navigationBarTitleText": "好友",
+  "usingComponents": {
+    "t-button": "/vendor/tdesign/button/button",
+    "t-cell": "/vendor/tdesign/cell/cell",
+    "t-collapse": "/vendor/tdesign/collapse/collapse",
+    "t-collapse-panel": "/vendor/tdesign/collapse-panel/collapse-panel",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-search": "/vendor/tdesign/search/search"
+  }
+}

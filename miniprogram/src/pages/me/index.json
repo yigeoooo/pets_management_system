@@ -1,1 +1,20 @@
-{"navigationBarTitleText":"我的"}
+{
+  "navigationBarTitleText": "我的",
+  "usingComponents": {
+    "pet-card": "/components/pet-card/index",
+    "t-button": "/vendor/tdesign/button/button",
+    "t-cell": "/vendor/tdesign/cell/cell",
+    "t-collapse": "/vendor/tdesign/collapse/collapse",
+    "t-collapse-panel": "/vendor/tdesign/collapse-panel/collapse-panel",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-message": "/vendor/tdesign/message/message",
+    "t-form": "/vendor/tdesign/form/form",
+    "t-swiper": "/vendor/tdesign/swiper/swiper",
+    "t-dialog": "/vendor/tdesign/dialog/dialog",
+    "t-checkbox-group": "/vendor/tdesign/checkbox-group/checkbox-group",
+    "t-checkbox": "/vendor/tdesign/checkbox/checkbox",
+    "t-tag": "/vendor/tdesign/tag/tag"
+  }
+}

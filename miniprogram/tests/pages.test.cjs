@@ -3,12 +3,47 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { page, tap, input, device, dist } = require("./runtime.cjs");
 
+test("publishing keeps the chosen place and city without a geocoder key", async () => {
+  const user = device(); user.use();
+  const compose = page("compose");
+  wx.chooseLocation = async () => ({ name: "宠物公园", address: "浙江省杭州市西湖区", latitude: 30, longitude: 120 });
+  let requests = 0;
+  wx.request = options => { requests++; options.success({statusCode:503, data:{error:"missing key"}}); };
+  await compose.chooseLocation();
+  assert.equal(compose.data.locationCity, "浙江省/杭州市");
+  assert.equal(requests, 0);
+  wx.chooseLocation = async () => ({ name: "宠物公园", address: "西湖区文一路", latitude: 30, longitude: 120 });
+  await compose.chooseLocation();
+  assert.equal(requests, 1);
+  assert.equal(compose.data.location, "宠物公园");
+  assert.equal(compose.data.locationCity, "");
+  compose.selectCity({detail:{value:["浙江省","杭州市","西湖区"]}});
+  assert.equal(compose.data.locationCity, "浙江省/杭州市");
+  assert.deepEqual(user.toasts, []);
+});
+
+test("feed and adoptions filter by a manually selected city when location is unavailable", async () => {
+  device().use();
+  wx.getLocation = async () => { throw Error("denied"); };
+  for (const name of ["feed","adoptions"]) {
+    const feed = page(name);
+    await feed.locate(false);
+    assert.equal(feed.data.manualCity, true);
+    let url;
+    wx.request = options => { url = new URL(options.url); options.success({statusCode:200, data:{items:[]}}); };
+    await feed.selectCity({detail:{value:["重庆市","市辖区","渝北区"]}});
+    assert.equal(feed.data.mode, "city");
+    assert.equal(url.searchParams.get("city"), "重庆市");
+  }
+});
+
 test("every registered page and WXML event resolves in the built package", () => {
   const app = JSON.parse(readFileSync(dist + "/app.json"));
   for (const path of app.pages) {
     const instance = page(path.split("/")[1]);
     const view = readFileSync(dist + "/" + path + ".wxml", "utf8");
-    for (const match of view.matchAll(/(?:bind|catch):?\w+="(\w+)"/g)) {
+    for (const match of view.matchAll(/(?:bind|catch):?[\w-]+="(\w+)"/g)) {
+      assert.ok(!(match[1] in instance.data), path + " event collides with data: " + match[1]);
       assert.equal(
         typeof instance[match[1]],
         "function",
@@ -16,6 +51,13 @@ test("every registered page and WXML event resolves in the built package", () =>
       );
     }
   }
+});
+
+test("the shared feed markup imports its own card template", () => {
+  const markup = readFileSync(dist + "/pages/feed/body.wxml", "utf8");
+  assert.match(markup, /<import src="\.\/byline\.wxml"\s*\/>/);
+  const cards = readFileSync(dist + "/pages/feed/byline.wxml", "utf8");
+  assert.match(cards, /<template name="feed-card">/);
 });
 
 test("composer keeps draft on validation and upload errors", async () => {
@@ -68,7 +110,7 @@ test("lost or expired session removes private tab contents", async () => {
   await friends.onShow();
   assert.equal(
     inbox.data.items.length +
-      inbox.data.notices.length +
+      Object.keys(inbox.data.counts).length +
       friends.data.results.length +
       friends.data.friends.length,
     0,
@@ -120,7 +162,8 @@ test("admin page sends the selected account, decision, version and reason", asyn
   };
   await review.onShow();
   assert.equal(review.data.allowed, true);
-  await review.tab(tap({ id: "users" }));
+  await review.selectTab(tap({ id: "users" }));
+  review.selectComponent = selector => selector === "#reason" ? { ask: async () => "重复发布" } : null;
   await review.decide(tap({ id: 2, version: 1, decision: "ban" }));
   assert.deepEqual(updates, [
     [
@@ -169,13 +212,13 @@ test("feed keeps both columns and the second page after opening a post", async (
   require("../dist/local/app/api/client.js").remember({ user_id: 8, token: "owner" });
   let calls = 0;
   wx.request = options => {
-    const next = new URL(options.url).searchParams.get("before");
+    const next = new URL(options.url).searchParams.get("after");
     const items = Array.from({ length: next ? 1 : 20 }, (_, i) => ({
       id: next ? 1 : 21 - i, body: "正文", title: "标题",
       images: i % 2 ? ["/cat.jpg"] : [], created_at: "2026-01-01",
     }));
     calls++;
-    options.success({ statusCode: 200, data: { items } });
+    options.success({ statusCode: 200, data: { items, next_cursor: next ? null : "cursor" } });
   };
   const feed = page("feed");
   await feed.onShow();
@@ -240,6 +283,168 @@ test("profile shows both kinds of authored posts and opens the author's detail",
     assert.equal(me.data.section, section);
   }
   assert.deepEqual(me.data.posts.map(p => p.kind), ["adoption", "share"]);
+  assert.match(view, /class="profile-cover" bindtap="changeCover"/);
+  assert.match(view, /<pet-card wx:for="{{pets}}"/);
+  const album = readFileSync(dist + "/components/pet-card/index.wxml", "utf8");
+  assert.match(album, /src="{{pet.images\[0\]}}"/);
+  assert.match(album, /<t-swiper .*list="{{pet.thumbnails}}"/);
+  assert.match(view, /bindtap="logout"/);
+  assert.match(view, /管理员工作台/);
   me.openPost(tap({ id: 1 }));
   assert.equal(user.actions.at(-1), "/pages/post/index?id=1&mine=1");
+});
+
+test("inbox supports swipe deletion and hides a conversation for this account", async () => {
+  const user = device();
+  user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 3, token: "owner" });
+  wx.request = opts => {
+    assert.equal(new URL(opts.url).pathname, "/api/conversations/9/inbox");
+    assert.equal(opts.method, "DELETE");
+    opts.success({ statusCode: 204, data: "" });
+  };
+  const inbox = page("inbox");
+  inbox.setData({ items: [{ id: 9 }, { id: 10 }] });
+  inbox.touchStart({ changedTouches: [{ clientX: 180 }] });
+  inbox.touchEnd({ changedTouches: [{ clientX: 80 }], currentTarget: { dataset: { id: 9 } } });
+  assert.equal(inbox.data.deleteId, 9);
+  await inbox.hide(tap({ id: 9 }));
+  assert.deepEqual(inbox.data.items, [{ id: 10 }]);
+});
+
+test("guest feed browses posts while requiring login for publishing", async () => {
+  const user = device();
+  user.use();
+  wx.request = opts => opts.success({ statusCode: 200, data: { items: [] } });
+  const feed = page("feed");
+  feed.onShow();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(feed.data.logged, false);
+  assert.equal(feed.data.loading, false);
+  wx.showModal = options => options.success({ confirm: true });
+  feed.compose();
+  assert.equal(user.actions.at(-1), "/pages/me/index");
+});
+
+test("declining a WeChat reminder does not register a subscription", async () => {
+  const user = device();
+  user.use();
+  const me = page("me");
+  wx.requestSubscribeMessage = async () => ({ template: "reject" });
+  let requests = 0;
+  wx.request = opts => { requests++; opts.success({ statusCode: 204 }); };
+  await me.subscribe(tap({ id: "template" }));
+  assert.equal(requests, 0);
+  wx.requestSubscribeMessage = async () => ({ template: "accept" });
+  await me.subscribe(tap({ id: "template" }));
+  assert.equal(requests, 1);
+});
+
+test("ranked comment pages keep nested replies together and reset the cursor when sorting", async () => {
+  const user = device();
+  user.use();
+  const post = page("post");
+  post.onLoad({ id: "12" });
+  const row = (id, parent_id, author_name) => ({
+    id, parent_id, thread_id: 1, reply_to_name: id === 6 ? "小五" : "", author_name, author_id: id, body: author_name,
+    created_at: "2026-01-02", images: [],
+  });
+  const pages = [
+    [row(1, null, "小猫"), row(2, 1, "小二")],
+    [row(3, 1, "小三"), row(4, 1, "小四"), row(5, 1, "小五"), row(6, 5, "小六")],
+  ];
+  const queries = [];
+  wx.request = opts => {
+    queries.push(new URL(opts.url).searchParams);
+    const items = pages.shift() || [];
+    opts.success({ statusCode: 200, data: { items, next_cursor: pages.length ? "0:0:1:2" : null } });
+  };
+  await post.comments(false);
+  assert.equal(queries[0].get("sort"), "likes");
+  assert.equal(post.data.threads[0].root.id, 1);
+  await post.older();
+  assert.equal(post.data.threads.length, 1);
+  const thread = post.data.threads[0];
+  assert.equal(thread.root.author_name, "小猫");
+  assert.deepEqual(thread.replies.map(r => [r.id, r.target]), [[2, ""], [3, ""], [4, ""], [5, ""], [6, "小五"]]);
+  assert.equal(thread.visibleReplies.length, 1);
+  post.foldThread({ ...tap({ id: 1 }), detail: { fold: { state: "partial" } } });
+  assert.equal(post.data.threads[0].visibleReplies.length, 3);
+  post.foldThread({ ...tap({ id: 1 }), detail: { fold: { state: "expanded" } } });
+  assert.equal(post.data.threads[0].visibleReplies.length, 5);
+  assert.equal(post.data.threads[0].expanded, true);
+  post.foldThread({ ...tap({ id: 1 }), detail: { fold: { state: "collapsed" } } });
+  assert.equal(post.data.threads[0].visibleReplies.length, 1);
+  assert.equal(queries[1].get("after"), "0:0:1:2");
+  await post.sortComments({ detail: { value: "latest" } });
+  assert.equal(queries[2].get("sort"), "latest");
+  assert.equal(queries[2].has("after"), false);
+});
+
+test("inbox exits its initial loading state after failure and retry", async () => {
+  const user = device();
+  user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 1, token: "owner" });
+  const inbox = page("inbox");
+  wx.request = opts => opts.fail({});
+  const pending = inbox.onShow();
+  assert.equal(inbox.data.loading, true);
+  await pending;
+  assert.equal(inbox.data.loading, false);
+  assert.equal(inbox.data.failed, true);
+  wx.request = opts => opts.success({ statusCode: 200, data: { items: [] } });
+  await inbox.onShow();
+  assert.equal(inbox.data.failed, false);
+  inbox.onHide();
+});
+
+test("a notice with the same numeric ID as a conversation deletes independently", async () => {
+  const user = device();
+  user.use();
+  const inbox = page("activity");
+  inbox.setData({ items: [{ id: 7 }] });
+  wx.request = opts => {
+    assert.equal(new URL(opts.url).pathname, "/api/notifications/7");
+    assert.equal(opts.method, "DELETE");
+    opts.success({ statusCode: 204 });
+  };
+  await inbox.hide(tap({ id: 7, type: "notice" }));
+  assert.deepEqual(inbox.data.items, []);
+});
+
+test("separate feed tabs rank, search and reset their paging state", async () => {
+  const user = device(); user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 12, token: "owner" });
+  const routes = [];
+  wx.request = options => { routes.push(new URL(options.url)); options.success({ statusCode: 200, data: { items: [], next_cursor: null } }); };
+  const feed = page("feed"), adoptions = page("adoptions");
+  feed.setData({ mode: "city", city: "杭州市", query: "橘猫", sort: "likes" });
+  await feed.load(true);
+  const share = routes.pop();
+  assert.equal(share.pathname, "/api/posts");
+  assert.equal(share.searchParams.get("kind"), "share");
+  assert.equal(share.searchParams.get("sort"), "likes");
+  assert.equal(share.searchParams.get("city"), "杭州市");
+  assert.equal(share.searchParams.get("q"), "橘猫");
+  await adoptions.load(true);
+  assert.equal(routes.pop().searchParams.get("kind"), "adoption");
+});
+
+test("TDesign feed dropdown changes sort and reloads from the first page", async () => {
+  const user = device(); user.use();
+  require("../dist/local/app/api/client.js").remember({ user_id: 12, token: "owner" });
+  let request;
+  wx.request = options => {
+    request = new URL(options.url);
+    options.success({ statusCode: 200, data: { items: [], next_cursor: null } });
+  };
+  const feed = page("feed");
+  feed.setData({ nextCursor: "stale-cursor", end: true });
+  await feed.sortPosts({ detail: { value: "comments" } });
+  assert.equal(feed.data.sort, "comments");
+  assert.equal(feed.data.sortLabel, "最多评论");
+  assert.equal(feed.data.nextCursor, "");
+  assert.equal(feed.data.end, true);
+  assert.equal(request.searchParams.get("sort"), "comments");
+  assert.equal(request.searchParams.has("after"), false);
 });

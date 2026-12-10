@@ -1,5 +1,43 @@
-<view class="page">
-<button wx:if="{{more}}" bindtap="older">更早消息</button><text class="feedback">{{error}}</text><view wx:for="{{items}}" wx:key="id" class="bubble {{item.sender_id===me?'outgoing':''}}" bindlongpress="report" data-id="{{item.id}}"><view wx:if="{{item.post_id}}" class="quote" bindtap="post" data-id="{{item.post_id}}">{{item.post_title}} ›</view><text>{{item.body}}</text><image wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" bindtap="preview" data-src="{{pic}}" data-urls="{{item.images}}"/></view>
-<view wx:if="{{status==='pending' && initiator!==me}}" class="actions"><button class="primary" data-action="accept" bindtap="respond">接受消息请求</button><button data-action="decline" bindtap="respond">拒绝</button></view><view wx:elif="{{status==='pending'}}" class="minor">等待对方接受消息请求</view><view wx:elif="{{status==='declined'}}" class="minor">消息请求已拒绝</view>
-<block wx:else><view wx:if="{{post}}" class="quote row"><image wx:if="{{thumbnail}}" class="attachment" src="{{thumbnail}}"/>{{title}}</view><input value="{{text}}" bindinput="input" placeholder="写私信…"/><view class="actions"><button bindtap="add">图片 {{photos.length}}/4</button><button bindtap="send" loading="{{sending}}" class="primary">发送</button></view></block>
+<view class="chat-page" style="bottom: {{keyboardHeight}}px">
+  <scroll-view class="message-list" scroll-y="true" scroll-into-view="message-{{tailId}}">
+    <view wx:if="{{initialLoading}}" class="state"><t-loading text="正在加载会话"/></view>
+    <t-button size="small" shape="round" wx:if="{{more}}" bindtap="older">更早消息</t-button>
+    <text class="feedback">{{error}}</text>
+    <view wx:for="{{items}}" wx:key="id" id="message-{{item.id}}" class="message-row {{item.sender_id===me?'outgoing':''}}">
+      <view class="avatar face" aria-role="button" aria-label="查看发送者主页" data-id="{{item.sender_id}}" bindtap="openSender">
+        <pet-photo wx:if="{{item.avatar_url}}" class="avatar" size="avatar" src="{{item.avatar_url}}"/>
+        <t-icon wx:else name="user" size="34rpx"/>
+      </view>
+      <view class="bubble" catchlongpress="messageActions" data-id="{{item.id}}">
+      <view wx:if="{{item.post_id}}" class="quote" bindtap="openPost" data-id="{{item.post_id}}"><view class="minor">社区帖子</view>{{item.post_title}} ›</view>
+      <view wx:elif="{{item.has_post}}" class="minor">帖子暂不可查看</view>
+      <text>{{item.body}}</text>
+      <pet-photo lazy wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" bindtap="preview" data-src="{{pic}}" data-urls="{{item.images}}"/>
+      </view>
+    </view>
+    <view wx:if="{{status==='pending' && initiator!==me}}" class="actions"><t-button size="small" shape="round" theme="primary" data-action="accept" bindtap="respond">接受消息请求</t-button><t-button size="small" shape="round" data-action="decline" bindtap="respond">拒绝</t-button></view>
+    <view wx:elif="{{status==='pending'}}" class="minor">等待对方接受消息请求</view>
+    <view wx:elif="{{status==='declined'}}" class="minor">消息请求已拒绝</view>
+    <view wx:if="{{post}}" class="quote row post-context"><pet-photo wx:if="{{thumbnail}}" class="attachment" src="{{thumbnail}}"/>{{title}}</view>
+  </scroll-view>
+  <block wx:if="{{status==='accepted' || status==='new'}}">
+    <view wx:if="{{photos.length}}" class="photo-strip">
+      <pet-photo wx:for="{{photos}}" wx:key="id" class="attachment" src="{{item.url}}"/>
+      <text>{{photos.length}}/4</text>
+    </view>
+    <t-form data="{{ {text:text} }}"><view class="composer {{keyboardHeight ? 'keyboard-open' : ''}}">
+      <input class="message-input" value="{{text}}" bindinput="input" bindconfirm="confirm" confirm-type="send" adjust-position="{{false}}" bindkeyboardheightchange="keyboard" placeholder="写私信…"/>
+      <t-button shape="circle" size="small" variant="outline" icon="add" aria-label="添加图片" loading="{{uploading}}" disabled="{{photos.length>=4 || sending}}" bindtap="showMedia"/>
+      <t-button bindtap="send" loading="{{sending}}" disabled="{{uploading || (!text && !photos.length && !post)}}" size="small" theme="primary" shape="round">发送</t-button>
+    </view></t-form>
+  </block>
+  <t-popup visible="{{mentionSheet}}" placement="bottom" bind:visible-change="closeMention"><view class="friend-sheet"><view class="name">在私信中提及好友</view><t-button block variant="text" bindtap="selectMention">{{mentionPeer.nickname}} · {{mentionPeer.account_number}}</t-button><t-button block variant="text" bindtap="closeMention">取消</t-button></view></t-popup>
+  <t-popup visible="{{sheet}}" placement="bottom" bind:visible-change="closeMedia">
+    <view class="sheet"><view class="sheet-title">添加到私信</view>
+      <t-button icon="image" shape="round" bindtap="add">相册图片</t-button>
+      <t-button block variant="text" bindtap="closeMedia">取消</t-button>
+    </view>
+  </t-popup>
 </view>
+
+<reason-dialog id="reason"/><t-message id="feedback"/>

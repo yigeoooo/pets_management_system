@@ -1,5 +1,6 @@
 from datetime import date
-from functools import wraps
+from functools import lru_cache, wraps
+from time import time
 from hashlib import sha256
 from uuid import UUID
 
@@ -23,11 +24,14 @@ def body():
     return value
 
 
-def string(data, key, length, required=False):
+def string(data, key, length, required=False, *, preserve_spacing=False):
     value = data.get(key, "")
     if not isinstance(value, str) or "\0" in value:
         raise ApiError(f"{key} 格式错误")
-    value = value.strip()
+    if preserve_spacing:
+        value = value.replace("\r\n", "\n").replace("\r", "\n")
+    else:
+        value = value.strip()
     if len(value) > length or (required and not value):
         raise ApiError(f"{key} 内容为空或过长")
     return value
@@ -98,6 +102,8 @@ def authenticated(function):
             "accounts.me",
             "accounts.logout",
             "content.notices",
+            "content.unread",
+            "content.delete_notice",
         }:
             raise ApiError("账号已封禁：" + account.ban_reason, 403)
         g.user_id = user
@@ -107,8 +113,28 @@ def authenticated(function):
     return decorated
 
 
+def optional_authenticated(function):
+    signed_in = authenticated(function)
+
+    @wraps(function)
+    def decorated(*args, **kwargs):
+        if request.headers.get("Authorization", "").strip() not in ("", "Bearer"):
+            return signed_in(*args, **kwargs)
+        g.user_id = 0
+        return function(*args, **kwargs)
+
+    return decorated
+
+
 def media_signer():
     return URLSafeTimedSerializer(current_app.secret_key, salt="pet-social-image")
+
+
+@lru_cache(maxsize=4096)
+def image_signature(secret, media_id, post, version, period):
+    # Reuse a URL briefly so repeat list requests can hit the device HTTP cache.
+    claims = media_id if post is None else {"media": media_id, "post": post, "version": version}
+    return URLSafeTimedSerializer(secret, salt="pet-social-image").dumps(claims)
 
 
 def image_url(media_id, post=None, version=None):
@@ -116,11 +142,7 @@ def image_url(media_id, post=None, version=None):
         return None
     return url_for(
         "resources.image",
-        signature=media_signer().dumps(
-            str(media_id)
-            if post is None
-            else {"media": str(media_id), "post": post, "version": version}
-        ),
+        signature=image_signature(current_app.secret_key, str(media_id), post, version, int(time()) // 300),
     )
 
 
@@ -131,11 +153,13 @@ def present(records):
                 image_url(image, record.get("image_post"), record.get("image_version"))
                 for image in record["media_ids"]
             ]
+        if "evidence_media_ids" in record:
+            record["evidence_images"] = [image_url(image) for image in record.pop("evidence_media_ids")]
         if "public_media_ids" in record:
             record["public_images"] = [
                 image_url(image) for image in record.pop("public_media_ids")
             ]
-        for column in ("avatar_id", "peer_avatar_id"):
+        for column in ("avatar_id", "peer_avatar_id", "cover_id"):
             if column in record:
                 record[column.replace("_id", "_url")] = image_url(record[column])
     return records

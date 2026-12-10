@@ -1,0 +1,2 @@
+.activity { display:flex; gap:18rpx; align-items:flex-start; padding:26rpx 0; border-bottom:1rpx solid var(--line); }
+.activity-copy { flex:1; min-width:0; overflow-wrap:anywhere; } .activity-copy t-button { display:inline-block; margin-top:10rpx; }

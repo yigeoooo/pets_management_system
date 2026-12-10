@@ -94,7 +94,39 @@ def upload(repo, user, stream):
     return media_id
 
 
-def open_image(repo, signature):
+PREVIEW_WIDTHS = {"card": 640, "avatar": 128}
+
+
+def stored_image(client, bucket, media_id, size):
+    if not size:
+        return client.get_object(bucket, str(media_id))
+    key = f"previews/{size}/{media_id}.webp"
+    try:
+        return client.get_object(bucket, key)
+    except S3Error as error:
+        if error.code != "NoSuchKey":
+            raise
+
+    # Existing uploads acquire the same reusable preview on their first request.
+    source = client.get_object(bucket, str(media_id))
+    try:
+        with Image.open(BytesIO(source.read())) as image:
+            image.thumbnail((PREVIEW_WIDTHS[size], PREVIEW_WIDTHS[size]))
+            output = BytesIO()
+            image.save(output, "WEBP", quality=78, method=3)
+    finally:
+        source.close()
+        source.release_conn()
+    length = output.tell()
+    output.seek(0)
+    client.put_object(bucket, key, output, length, content_type="image/webp")
+    output.seek(0)
+    return output
+
+
+def open_image(repo, signature, size=None):
+    if size and size not in PREVIEW_WIDTHS:
+        raise ApiError("未知图片尺寸")
     try:
         claims = media_signer().loads(signature, max_age=3600)
         if isinstance(claims, dict):
@@ -113,7 +145,7 @@ def open_image(repo, signature):
                     raise ApiError("图片不存在", 404)
             elif "post" in claims:
                 post = repo.get(Post, claims["post"])
-                from ..models import Listing
+                from ..models import Listing, Profile
 
                 listing = (
                     repo.get(Listing, post.id)
@@ -124,6 +156,8 @@ def open_image(repo, signature):
                     not post
                     or post.deleted_at
                     or post.closed
+                    or post.author_hidden
+                    or not repo.get(Profile, post.author_id).posts_public
                     or post.published_no != claims["version"]
                     or (listing and listing.status == "withdrawn")
                 ):
@@ -137,7 +171,7 @@ def open_image(repo, signature):
         raise ApiError("图片不存在", 404)
     client, bucket = storage()
     try:
-        stream = client.get_object(bucket, str(media_id))
+        stream = stored_image(client, bucket, media_id, size)
     except S3Error as error:
         if error.code == "NoSuchKey":
             raise ApiError("图片不存在", 404) from None
@@ -145,11 +179,12 @@ def open_image(repo, signature):
     except (HTTPError, MinioException, ValueError):
         raise ApiError("图片存储暂时不可用", 503) from None
 
-    def chunks():
-        try:
-            yield from stream.stream(64 * 1024)
-        finally:
-            stream.close()
-            stream.release_conn()
+    if isinstance(stream, BytesIO):
+        payload = stream.getvalue()
+        return [payload], "image/webp", len(payload), stream.close
 
-    return chunks(), media, stream.close
+    def close():
+        stream.close()
+        stream.release_conn()
+
+    return stream.stream(64 * 1024), ("image/webp" if size else media.content_type), int(stream.headers["Content-Length"]), close

@@ -1,0 +1,16 @@
+<view class="page">
+  <t-cell wx:if="{{group==='friends'}}" title="好友与申请" left-icon="usergroup" arrow bind:click="directory"/>
+  <view wx:for="{{items}}" wx:key="id" class="activity" data-id="{{item.id}}" catchlongpress="reveal">
+    <pet-photo wx:if="{{item.avatar}}" class="avatar" size="avatar" src="{{item.avatar}}"/><view wx:else class="avatar face"><t-icon name="user"/></view>
+    <view class="activity-copy" data-id="{{item.id}}" bindtap="open"><text class="name">{{item.actor_name}}</text><view class="minor">{{item.label}} · {{item.day}}</view><view>{{item.excerpt}}</view>
+      <t-button wx:if="{{group==='friends' && item.kind==='friend_request'}}" size="small" theme="primary" shape="round" data-id="{{item.actor_id}}" catchtap="acceptFriend">接受好友申请</t-button>
+      <t-button wx:elif="{{group==='likes' || group==='friends'}}" size="small" shape="round" variant="outline" data-peer="{{item.actor_id}}" catchtap="chat">发私信</t-button>
+      <text wx:elif="{{group==='comments'}}" class="link">查看{{item.message_id?'私信':'原文'}}</text>
+      <text wx:elif="{{item.kind==='review_request'}}" class="link">查看投稿与审核状态 ›</text>
+    </view><pet-photo wx:if="{{item.cover}}" class="attachment" src="{{item.cover}}" data-id="{{item.id}}" bindtap="open"/>
+    <t-button wx:if="{{deleteId===item.id}}" size="small" theme="danger" data-id="{{item.id}}" bindtap="hide">删除</t-button>
+  </view>
+  <view class="state" wx:if="{{loading}}"><t-loading text="正在加载"/></view>
+  <view class="state" wx:elif="{{failed}}"><t-button bindtap="retry">重试</t-button></view>
+  <t-empty wx:elif="{{!items.length}}" description="暂时没有通知"/>
+</view><t-message id="feedback"/>

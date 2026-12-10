@@ -1,5 +1,6 @@
 **
 !Dockerfile
+!cloudrun.sh
 !pyproject.toml
 !uv.lock
 !pets/

@@ -1,13 +1,22 @@
+<wxs module="match">module.exports = function(a,b,q){return !q || (a||'').indexOf(q)>=0 || (b||'').indexOf(q)>=0;};</wxs>
 <view class="page">
-  <view class="title">消息</view>
-  <view class="thread" wx:for="{{items}}" wx:key="id" bindtap="chat" data-id="{{item.id}}" data-peer="{{item.peer_id}}">
-    <view class="avatar face"><t-icon name="chat"/></view>
-    <view class="thread-copy"><view class="bar"><text class="name">{{item.peer_name}}</text><text wx:if="{{item.unread_count}}" class="status">{{item.unread_count}} 未读</text></view>
-      <view class="minor preview">{{item.status==='pending'?'消息请求 · ':''}}{{item.last_message || '图片或帖子'}}</view>
+  <view class="inbox-head"><text>消息</text><view class="head-actions"><t-icon name="search" aria-label="搜索会话" bindtap="toggleSearch"/><t-icon name="usergroup" aria-label="好友通讯录" bindtap="directory"/></view></view>
+  <t-search wx:if="{{searchOpen}}" shape="round" focus placeholder="搜索会话昵称或最近消息" value="{{query}}" bind:change="filterChats"/>
+  <view class="shortcuts"><block wx:for="{{categories}}" wx:key="key">
+    <view wx:if="{{item.key==='sent-comments'}}" class="shortcut" bindtap="sentComments"><view class="shortcut-icon sent-comments"><t-icon name="{{item.icon}}" size="46rpx"/></view><text>{{item.label}}</text></view>
+    <view wx:else class="shortcut" data-group="{{item.key}}" bindtap="activity"><t-badge count="{{counts[item.key] || 0}}" max-count="{{99}}"><view class="shortcut-icon {{item.key}}"><t-icon name="{{item.icon}}" size="46rpx"/></view></t-badge><text>{{item.label}}</text></view>
+  </block></view>
+  <view class="thread" data-group="system" bindtap="activity"><t-badge count="{{counts.system||0}}"><view class="avatar face"><t-icon name="mail"/></view></t-badge><text class="thread-copy">系统消息</text><t-icon name="chevron-right"/></view>
+  <view class="thread-wrap" wx:for="{{items}}" wx:key="id" wx:if="{{match(item.peer_name,item.last_message,query)}}" data-id="{{item.id}}" bindtouchstart="touchStart" bindtouchend="touchEnd" catchlongpress="revealDelete">
+    <view class="thread" bindtap="chat" data-id="{{item.id}}" data-peer="{{item.peer_id}}">
+      <t-badge count="{{item.unread_count}}" max-count="{{99}}"><pet-photo wx:if="{{item.avatar}}" class="avatar" size="avatar" src="{{item.avatar}}"/><view wx:else class="avatar face"><t-icon name="user"/></view></t-badge>
+      <view class="thread-copy"><view class="bar"><text class="name">{{item.peer_name}}</text><text class="minor">{{item.when}}</text></view>
+        <view class="minor preview">{{item.status==='pending'?'消息请求 · ':''}}{{item.last_message || (item.last_message_id?'图片或帖子':'暂无消息')}}</view>
+      </view>
+      <button wx:if="{{deleteId===item.id}}" class="native-button delete-bubble" catchtap="hide" data-id="{{item.id}}">删除</button>
     </view>
   </view>
-  <view wx:for="{{notices}}" wx:key="id" class="thread" bindtap="notice" data-post="{{item.post_id}}" data-kind="{{item.kind}}" data-detail="{{item.detail}}">
-    <view class="avatar face"><t-icon name="notification"/></view><text class="thread-copy">{{item.label}}</text><t-icon name="chevron-right"/>
-  </view>
-  <view class="empty" wx:if="{{!items.length && !notices.length}}">暂时没有消息</view>
-</view>
+  <view wx:if="{{loading}}" class="state"><t-loading text="正在加载消息"/></view>
+  <view wx:elif="{{failed}}" class="state"><t-button size="small" bindtap="onShow">重新加载</t-button></view>
+  <view wx:elif="{{!items.length}}" class="empty"><t-empty icon="chat" description="暂时没有私信"/></view>
+</view><t-message id="feedback"/>

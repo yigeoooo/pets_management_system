@@ -1,0 +1,22 @@
+<view class="page">
+  <view wx:if="{{profile}}" class="profile-band">
+    <t-avatar image="{{avatar?avatar+'?size=avatar':''}}" size="96rpx" icon="user"/>
+    <view class="title">{{profile.nickname}}</view><view class="minor">账号 {{profile.account_number}} · {{day}} 注册</view>
+    <view wx:if="{{profile.city}}">{{profile.city}}</view><view wx:if="{{profile.bio}}" class="body">{{profile.bio}}</view>
+    <view wx:if="{{profile.ban_reason}}" class="feedback">已封禁 · {{profile.ban_reason}}</view>
+  </view>
+  <block wx:if="{{profile}}">
+    <view class="tabs"><t-button size="small" shape="round" theme="{{section==='posts'?'primary':'default'}}" data-section="posts" bindtap="select">发布的帖子</t-button><t-button size="small" shape="round" theme="{{section==='comments'?'primary':'default'}}" data-section="comments" bindtap="select">评论与回复</t-button></view>
+    <view wx:for="{{posts}}" wx:key="id" class="entry" bindtap="post" data-id="{{item.id}}"><t-tag size="small" variant="light">{{item.deleted?'已删除':item.reviewLabel}}</t-tag><view class="name">{{item.title}}</view><view class="minor">{{item.day}}</view><pet-photo wx:if="{{item.photos.length}}" lazy class="attachment" src="{{item.photos[0]}}"/></view>
+    <view wx:for="{{comments}}" wx:key="id" class="cell-panel">
+      <t-comment avatar="{{ {image:avatar?avatar+'?size=avatar':'',icon:'user',size:'64rpx'} }}" author="{{profile.nickname}}" datetime="{{item.created_at}}" actions="{{[{key:'post',content:'查看帖子',icon:'chevron-right'}]}}" data-id="{{item.post_id}}" bind:actions="post">
+        <view slot="content"><t-tag wx:if="{{item.parent_id}}" size="small" variant="light">回复</t-tag><text class="body">{{item.body}}</text><view wx:if="{{item.images.length}}" class="gallery"><pet-photo wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" lazy class="attachment" src="{{pic}}"/></view></view>
+      </t-comment>
+    </view>
+  </block>
+  <view wx:if="{{loading}}" class="state"><t-loading text="正在加载" size="32rpx"/></view>
+  <view wx:elif="{{error}}" class="state">{{error}} <t-button size="small" bindtap="retry">重试</t-button></view>
+  <view wx:elif="{{!posts.length && !comments.length}}" class="empty"><t-empty icon="file" description="暂无记录"/></view>
+</view>
+
+<t-message id="feedback"/>

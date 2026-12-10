@@ -6,10 +6,10 @@ const origin = process.env.TEST_ORIGIN;
 
 async function login(user, name) {
   user.use();
-  const feed = page("feed");
-  feed.nameInput(input("name", name));
-  await feed.login(tap({ local: true }));
-  assert.ok(feed.data.logged);
+  const me = page("me");
+  me.nameInput(input("name", name));
+  await me.login(tap({ local: true }));
+  assert.ok(me.data.signedIn);
   return account().user_id;
 }
 
@@ -50,6 +50,7 @@ test("two users publish, comment, contact the owner, adopt and manage friendship
   await pet.onLoad({});
   pet.field(input("name", "糯米"));
   await pet.add();
+  await pet.add();
   await pet.save();
   const me = page("me");
   await me.onShow();
@@ -71,16 +72,18 @@ test("two users publish, comment, contact the owner, adopt and manage friendship
   await sharePage.add();
   await sharePage.send();
   await sharePage.like();
-  assert.equal(sharePage.data.comments[0].body, "🐾");
-  assert.equal(sharePage.data.comments[0].images.length, 1);
+  assert.equal(sharePage.data.threads[0].root.body, "🐾");
+  assert.equal(sharePage.data.threads[0].root.images.length, 1);
   assert.equal(sharePage.data.p.like_count, 1);
 
   owner.use();
   const ownerShare = await detail(share);
-  ownerShare.reply(tap({ id: ownerShare.data.comments[0].id }));
+  ownerShare.startReply(tap({ id: ownerShare.data.threads[0].root.id }));
   ownerShare.write(input("text", "谢谢"));
   await ownerShare.send();
-  assert.ok(ownerShare.data.comments[0].parent_id);
+  assert.ok(ownerShare.data.threads[0].replies[0].parent_id);
+  ownerShare.commentAuthor(tap({ id: ownerShare.data.threads[0].root.author_id }));
+  assert.equal(owner.actions.at(-1), "/pages/person/index?id=" + guestId);
   const editor = page("compose");
   await editor.onLoad({ id: share });
   editor.field(input("title", "午后日记"));
@@ -90,8 +93,9 @@ test("two users publish, comment, contact the owner, adopt and manage friendship
 
   const listing = await compose(owner, "adoption", "给糯米找个家");
   guest.use();
-  await feed.tab(tap({ kind: "adoption" }));
-  assert.ok(feed.data.items.some((x) => x.id === listing));
+  const listings = page("adoptions");
+  await listings.onShow();
+  assert.ok(listings.data.items.some((x) => x.id === listing));
   const adoption = await detail(listing);
   adoption.chat();
   assert.match(
@@ -110,6 +114,7 @@ test("two users publish, comment, contact the owner, adopt and manage friendship
 
   owner.use();
   const inbox = page("inbox");
+  t.after(() => inbox.onUnload());
   await inbox.onShow();
   const conversation = inbox.data.items.find((x) => x.peer_id === guestId);
   assert.equal(conversation.unread_count, 1);
@@ -130,17 +135,23 @@ test("two users publish, comment, contact the owner, adopt and manage friendship
   guest.use();
   await chat.history();
   assert.equal(chat.data.items.at(-1).body, "周末可以");
+  assert.ok(chat.data.items.at(-1).avatar_url);
+  chat.openSender(tap({ id: chat.data.items.at(-1).sender_id }));
+  assert.equal(guest.actions.at(-1), "/pages/person/index?id=" + ownerId);
   assert.equal(chat.data.items.at(-1).images.length, 1);
   await adoption.refresh();
   assert.equal(adoption.data.p.label, "已领养");
-  await feed.onShow();
-  assert.ok(!feed.data.items.some((x) => x.id === listing));
+  await listings.onShow();
+  assert.ok(!listings.data.items.some((x) => x.id === listing));
   const friends = page("friends");
   friends.input(input("q", "糯米的家"));
   await friends.search();
   assert.equal(friends.data.results[0].user_id, ownerId);
   const person = page("person");
   person.onLoad({ id: ownerId });
+  await person.onShow();
+  assert.equal(person.data.pets[0].name, "糯米");
+  assert.equal(person.data.pets[0].thumbnails.length, 2);
   await person.act(tap({ op: "friend" }));
   owner.use();
   const contacts = page("friends");

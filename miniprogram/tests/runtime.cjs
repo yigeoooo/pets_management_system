@@ -79,6 +79,7 @@ function device(origin) {
     storage,
     use() {
       global.wx = wx;
+      global.getCurrentPages = () => [];
     },
   };
 }

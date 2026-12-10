@@ -1,11 +1,94 @@
+<template name="comment-body">
+  <view class="body"><text wx:if="{{c.target}}" class="link">回复 {{c.target}}　</text>{{c.body}}</view>
+  <view wx:if="{{c.images.length}}" class="gallery">
+    <pet-photo wx:for="{{c.images}}" wx:for-item="pic" wx:key="*this" lazy class="attachment" src="{{pic}}" bindtap="preview" data-src="{{pic}}" data-urls="{{c.images}}"/>
+  </view>
+</template>
+<template name="reply-row">
+  <t-comment id="comment-{{r.id}}"
+        datetime="{{r.day}}" actions="{{r.actions}}" data-id="{{r.id}}" data-name="{{r.author_name}}" bind:actions="commentAction">
+        <view slot="avatar" class="avatar face reply-avatar" bindtap="commentAuthor" data-id="{{r.author_id}}" aria-role="button" aria-label="查看{{r.author_name}}的主页">
+          <pet-photo wx:if="{{r.avatar}}" class="avatar reply-avatar" size="avatar" src="{{r.avatar}}"/><t-icon wx:else name="user" size="22rpx"/>
+        </view>
+        <view slot="author" class="comment-byline"><text>{{r.author_name}}</text><t-tag wx:if="{{r.author_id===p.author_id}}" theme="primary" variant="light" size="small">作者</t-tag><text wx:if="{{r.author_city}}" class="comment-city">{{r.author_city}}</text></view>
+        <view slot="content"><template is="comment-body" data="{{c:r}}"/></view>
+      </t-comment>
+</template>
 <view class="post-page">
-<view wx:if="{{error}}" class="feedback">{{error}}</view><block wx:if="{{p}}"><view class="row post-author" bindtap="author"><image wx:if="{{p.avatar}}" src="{{p.avatar}}" class="avatar"/><view wx:else class="avatar face"><t-icon name="user"/></view><text class="name">{{p.author_name}}</text><text class="time">{{p.day}}</text></view><swiper wx:if="{{p.photos.length}}" class="post-album" indicator-dots="{{p.photos.length>1}}" indicator-active-color="#d54960">
-  <swiper-item wx:for="{{p.photos}}" wx:key="*this"><image src="{{item}}" mode="aspectFit" bindtap="preview" data-src="{{item}}" data-urls="{{p.photos}}"/></swiper-item>
-</swiper>
-<view class="post-content"><view wx:if="{{p.reviewLabel}}" class="status">{{p.reviewLabel}} {{p.reason}}</view><view class="headline">{{p.title}}</view><view class="body">{{p.body}}</view>
-<view wx:if="{{p.pet}}" class="line">{{p.pet.name}} · {{p.pet.species}}</view><view wx:if="{{p.label}}"><text class="status">{{p.label}} · {{p.adoption_city}}</text><text class="time"> {{p.changed}}</text><view class="line">{{p.adoption_requirements}}</view></view>
-<view wx:if="{{!p.closed && p.published_no!==0}}" class="actions"><button bindtap="like"><t-icon name="heart"/> {{p.liked?'取消赞':'赞'}} {{p.like_count}}</button><button wx:if="{{p.kind==='adoption' && p.adoption_status==='open' && p.author_id!==me}}" bindtap="chat">私信发布者</button><button wx:if="{{p.author_id!==me}}" bindtap="report">举报</button></view>
-<view wx:if="{{p.author_id===me}}" class="actions"><button bindtap="edit">编辑</button><button bindtap="remove">删除</button><block wx:if="{{p.kind==='adoption'}}"><block wx:if="{{p.adoption_status==='open'}}"><button bindtap="status" data-status="adopted">标记已领养</button><button bindtap="status" data-status="withdrawn">撤下</button></block><button wx:else bindtap="status" data-status="open">重新开放</button></block></view>
-</view><view class="discussion"><view class="line"><text class="name">评论 {{p.comment_count}}</text></view><view class="entry" wx:for="{{comments}}" wx:key="id"><view class="minor">{{item.author_name}} {{item.parent_id?'· 回复 #'+item.parent_id:''}}</view><view class="body">{{item.body}}</view><view class="gallery"><image wx:for="{{item.images}}" wx:for-item="pic" wx:key="*this" class="attachment" src="{{pic}}" bindtap="preview" data-src="{{pic}}" data-urls="{{item.images}}"/></view><view class="actions" wx:if="{{!item.deleted_at}}"><text class="link" bindtap="reply" data-id="{{item.id}}">回复</text><text wx:if="{{item.author_id===me}}" class="link" bindtap="delComment" data-id="{{item.id}}">删除</text></view></view><button wx:if="{{more}}" bindtap="older">更早评论</button>
-<view wx:if="{{!p.closed && p.published_no!==0 && (!p.adoption_status || p.adoption_status==='open')}}"><text wx:if="{{reply}}" bindtap="reply">回复 #{{reply}} · 取消</text><input placeholder="写评论，也可以发表情" value="{{text}}" bindinput="write"/><view class="actions"><button bindtap="add">图片 {{photos.length}}/4</button><button class="primary" bindtap="send" loading="{{busy}}">发送评论</button></view></view></view></block>
+<view wx:if="{{loading && !p}}" class="skeleton-card"><t-skeleton theme="paragraph" animation="gradient"/></view>
+<view wx:if="{{error}}" class="state">{{error}} <t-button size="small" bindtap="refresh">重试</t-button></view>
+<block wx:if="{{p}}">
+  <view class="row post-author">
+    <view class="row author-profile" bindtap="author">
+      <pet-photo size="avatar" wx:if="{{p.avatar}}" src="{{p.avatar}}" class="avatar"/>
+      <view wx:else class="avatar face"><t-icon name="user"/></view>
+      <view class="author-caption">
+        <view class="name">{{p.author_name}}</view>
+        <text class="time">{{p.day}}</text>
+      </view>
+    </view>
+    <t-button wx:if="{{p.can_manage_pin && !p.deleted && !p.closed && p.published_no!==0 && (!p.adoption_status || p.adoption_status==='open')}}"
+      class="pin-action" size="small" shape="round" theme="primary" variant="{{p.pin_order?'outline':'text'}}"
+      icon="{{p.pin_order?'pin-filled':'pin'}}" disabled="{{busy}}" bindtap="togglePostPin">{{p.pin_order?'取消置顶':'板块置顶'}}</t-button>
+  </view>
+  <t-swiper wx:if="{{p.photos.length}}" list="{{p.photos}}" height="700rpx" autoplay="{{false}}" loop="{{p.photos.length>1}}" navigation="{{ {type:'fraction'} }}" image-props="{{ {mode:'aspectFit'} }}" bind:click="previewSlide"/>
+<view class="post-content"><view wx:if="{{p.reviewLabel}}" class="status">{{p.reviewLabel}}</view><view class="headline">{{p.title}}</view><text class="post-prose" user-select>{{p.body}}</text>
+<view wx:if="{{!admin && p.author_id===me}}" class="line"><t-button size="small" shape="round" variant="outline" icon="lock-on" bindtap="toggleVisibility">{{p.author_hidden?'取消单帖隐藏':'隐藏此帖'}}</t-button></view>
+<view wx:if="{{p.location_name}}" class="line minor location-line"><t-icon name="location"/><text>{{p.location_name}}</text></view>
+<view wx:if="{{admin && !p.deleted && (p.moderation_state==='pending' || p.moderation_state==='waiting' || p.moderation_state==='review')}}" class="line">
+  <t-button size="small" shape="round" theme="primary" disabled="{{busy}}" bindtap="approveSubmission">人工通过</t-button>
 </view>
+<view wx:if="{{p.pet}}" class="line">{{p.pet.name}} · {{p.pet.species}}</view><view wx:if="{{p.label}}"><text class="status">{{p.label}} · {{p.adoption_city}}</text><text class="time"> {{p.changed}}</text><view class="line">{{p.adoption_requirements}}</view></view>
+<view wx:if="{{!admin && !p.closed && p.published_no!==0}}" class="actions post-actions {{p.author_id===me?'owner-actions':''}} {{p.kind==='adoption'?'four-actions':''}}">
+  <t-button wx:if="{{p.author_id===me}}" class="post-action" block shape="round" size="small" bindtap="edit">编辑</t-button>
+  <t-button wx:if="{{p.adoption_status!=='withdrawn' && !p.author_hidden && p.posts_public!==false}}" class="post-action" block shape="round" size="small" icon="share" bindtap="share">转发</t-button>
+  <t-button wx:if="{{p.author_id===me}}" class="post-action" block shape="round" size="small" theme="danger" variant="text" bindtap="remove">删除</t-button>
+  <t-button class="post-action" block shape="round" size="small" theme="{{p.liked?'primary':'light'}}" icon="{{p.liked?'heart-filled':'heart'}}" bindtap="like">{{p.like_count || '赞'}}</t-button>
+  <t-button wx:if="{{p.kind==='adoption' && p.adoption_status==='open' && p.author_id!==me}}" class="post-action" block size="small" shape="round" bindtap="chat">私信发布者</t-button>
+  <t-button wx:if="{{p.author_id!==me}}" class="post-action" block size="small" shape="round" theme="danger" variant="text" bindtap="report">举报</t-button>
+  <block wx:if="{{p.kind==='adoption' && p.author_id===me}}"><block wx:if="{{p.adoption_status==='open'}}"><t-button class="post-action" block size="small" shape="round" bindtap="status" data-status="adopted">标记已领养</t-button><t-button class="post-action" block size="small" shape="round" bindtap="status" data-status="withdrawn">撤下</t-button></block><t-button class="post-action" block size="small" shape="round" wx:else bindtap="status" data-status="open">重新开放</t-button></block>
+</view>
+</view>
+  <view wx:if="{{admin || (!p.closed && p.published_no!==0)}}" class="discussion">
+    <view class="discussion-head">
+      <text class="name">评论 {{p.comment_count || 0}}</text>
+      <t-dropdown-menu class="comment-sort">
+        <t-dropdown-item label="{{commentSortLabel}}" options="{{commentSortOptions}}" value="{{commentSort}}" bind:change="sortComments"/>
+      </t-dropdown-menu>
+    </view>
+    <view wx:for="{{threads}}" wx:key="id" class="comment-thread">
+      <t-comment id="comment-{{item.root.id}}" wx:if="{{item.root}}" folds="{{item.folds}}" bind:folds="foldThread"
+        datetime="{{item.root.day}}" actions="{{item.root.actions}}" data-id="{{item.root.id}}" data-name="{{item.root.author_name}}" bind:actions="commentAction">
+        <view slot="avatar" class="avatar face root-avatar" bindtap="commentAuthor" data-id="{{item.root.author_id}}" aria-role="button" aria-label="查看{{item.root.author_name}}的主页">
+          <pet-photo wx:if="{{item.root.avatar}}" class="avatar root-avatar" size="avatar" src="{{item.root.avatar}}"/><t-icon wx:else name="user" size="32rpx"/>
+        </view>
+        <view slot="author" class="comment-byline"><t-tag wx:if="{{item.root.pinned}}" size="small" theme="primary" variant="light">置顶</t-tag><text>{{item.root.author_name}}</text><t-tag wx:if="{{item.root.author_id===p.author_id}}" theme="primary" variant="light" size="small">作者</t-tag><text wx:if="{{item.root.author_city}}" class="comment-city">{{item.root.author_city}}</text></view>
+        <view slot="content"><template is="comment-body" data="{{c:item.root}}"/></view>
+        <view slot="reply"><template wx:for="{{item.visibleReplies}}" wx:for-item="r" wx:key="id" is="reply-row" data="{{r,p}}"/></view>
+      </t-comment>
+      <block wx:else><view class="minor">较早评论的回复</view><template wx:for="{{item.visibleReplies}}" wx:for-item="r" wx:key="id" is="reply-row" data="{{r,p}}"/></block>
+    </view>
+    <view wx:if="{{commentsLoading}}" class="state"><t-loading text="正在加载评论" size="32rpx"/></view>
+    <view wx:elif="{{more || commentsError}}" class="state"><t-button size="small" shape="round" bindtap="older">{{commentsError?'重新加载评论':'查看更多评论'}}</t-button></view>
+    <view wx:elif="{{!threads.length}}" class="empty"><t-empty icon="chat" description="还没有评论"/></view>
+  </view>
+  <view wx:if="{{!admin && !p.closed && p.published_no!==0 && (!p.adoption_status || p.adoption_status==='open')}}" class="comment-dock {{keyboardHeight?'raised':''}}" style="bottom:{{keyboardHeight}}px">
+    <view wx:if="{{reply}}" class="reply-to">回复 {{replyName}} <text bindtap="cancelReply">取消</text></view>
+    <view wx:if="{{photos.length}}" class="draft-images"><pet-photo wx:for="{{photos}}" wx:key="id" src="{{item.url}}" class="draft-photo"/></view>
+    <t-form data="{{ {text:text} }}"><view class="row"><input class="message-input" placeholder="{{reply?'回复 '+replyName:'说说你的想法…'}}" value="{{text}}" focus="{{focused}}" bindblur="blur" bindinput="write" bindconfirm="send" confirm-type="send" adjust-position="{{false}}" bindkeyboardheightchange="keyboard"/>
+      <t-button size="small" shape="circle" icon="image" aria-label="添加图片" loading="{{uploading}}" disabled="{{photos.length>=4 || busy}}" bindtap="add"/>
+      <t-button size="small" shape="round" theme="primary" loading="{{busy}}" disabled="{{uploading || (!text && !photos.length)}}" bindtap="send">发送</t-button>
+    </view></t-form>
+  </view>
+<t-popup visible="{{shareVisible || mentionVisible}}" placement="bottom" bind:visible-change="closeFriends">
+    <view class="friend-sheet"><view class="name">{{shareVisible?'转发给好友':'选择要@的好友'}}</view>
+      <scroll-view scroll-y class="friend-options"><block wx:for="{{friends}}" wx:key="user_id">
+        <t-cell wx:if="{{shareVisible}}" title="{{item.nickname}}" description="账号 {{item.account_number}}" data-id="{{item.user_id}}" bind:click="forward"/>
+        <t-cell wx:else title="{{item.nickname}}" description="账号 {{item.account_number}}" data-id="{{item.user_id}}" bind:click="selectMention"/>
+      </block><t-empty wx:if="{{!friends.length}}" description="还没有好友"/></scroll-view>
+      <t-button block variant="text" bindtap="closeFriends">取消</t-button>
+    </view></t-popup>
+</block></view>
+
+<t-dialog visible="{{!!commentEditId}}" title="修改评论" confirm-btn="确认修改" cancel-btn="取消" bind:confirm="saveComment" bind:cancel="closeCommentEdit" bind:close="closeCommentEdit"><view slot="content"><t-textarea value="{{commentEditBody}}" maxlength="1000" bind:change="editCommentInput"/></view></t-dialog>
+<reason-dialog id="reason"/><t-message id="feedback"/>

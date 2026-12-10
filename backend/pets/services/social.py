@@ -1,4 +1,4 @@
-from ..models import Block, Friendship, Profile
+from ..models import Block, Follow, Friendship, Profile
 from ..repositories.social import SocialRepository
 from ..support import ApiError
 from .common import notify, now
@@ -25,8 +25,18 @@ class Relations:
     def blocks(self):
         return self.repo.blocks(self.user)
 
+    def follow(self, peer, enabled):
+        lock_contact(self.repo, self.user, peer, allow_block=not enabled)
+        if not enabled:
+            self.repo.remove(Follow, (self.user, peer))
+        elif not self.repo.get(Follow, (self.user, peer)):
+            self.repo.add(Follow, follower_id=self.user, followed_id=peer)
+
     def accept(self, peer, pair, relation):
         relation.status, relation.updated_at = "accepted", now()
+        for follower, followed in ((self.user, peer), (peer, self.user)):
+            if not self.repo.get(Follow, (follower, followed)):
+                self.repo.add(Follow, follower_id=follower, followed_id=followed)
         conversation = self.repo.conversation(pair)
         if conversation:
             conversation.status = "accepted"
@@ -93,6 +103,8 @@ class Relations:
             return
         if not self.repo.get(Block, (self.user, peer)):
             self.repo.add(Block, blocker_id=self.user, blocked_id=peer)
+        self.repo.remove(Follow, (self.user, peer))
+        self.repo.remove(Follow, (peer, self.user))
         relation = self.repo.relation(pair)
         if relation:
             relation.status, relation.updated_at = "removed", now()

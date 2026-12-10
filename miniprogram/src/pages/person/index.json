@@ -1,1 +1,10 @@
-{"navigationBarTitleText":"个人主页"}
+{
+  "navigationBarTitleText": "个人主页",
+  "usingComponents": {
+    "pet-card": "/components/pet-card/index",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-button": "/vendor/tdesign/button/button",
+    "t-skeleton": "/vendor/tdesign/skeleton/skeleton",
+    "t-icon": "/vendor/tdesign/icon/icon"
+  }
+}

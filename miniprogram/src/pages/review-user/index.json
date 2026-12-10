@@ -1,0 +1,12 @@
+{
+  "navigationBarTitleText": "用户详情",
+  "usingComponents": {
+    "t-avatar": "/vendor/tdesign/avatar/avatar",
+    "t-button": "/vendor/tdesign/button/button",
+    "t-empty": "/vendor/tdesign/empty/empty",
+    "t-loading": "/vendor/tdesign/loading/loading",
+    "t-tag": "/vendor/tdesign/tag/tag",
+    "t-comment": "/vendor/tdesign/comment/comment",
+    "t-message": "/vendor/tdesign/message/message"
+  }
+}

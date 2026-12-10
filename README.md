@@ -1,4 +1,4 @@
-# 毛茸邻里
+# 绒宠邻里
 
 微信宠物交友小程序。用户可发布宠物日常或领养帖，通过评论、图片和私信交流。发布者在实际交接后标记已领养；宠物档案仍由原登记人维护。
 
@@ -51,7 +51,17 @@ dev 后端位于服务器 `~/project/pets_management_system/backend/`，使用 `
 
 小程序从项目根目录的 `.env.local` 或 `.env.dev` 读取配置。首次配置可参考同名的 `.example` 模板。在目标环境中填写 `MINIPROGRAM_API_ORIGIN`（接口根地址），dev 还需填写 `MINIPROGRAM_CLOUD_ENV`（微信云环境 ID）和 `MINIPROGRAM_SERVICE`（云托管服务名）。修改后重新打包。dev 的登录和业务 API 使用 `wx.cloud.callContainer`，图片上传使用 `wx.uploadFile`。local 仍支持通过终端变量 `API_ORIGIN` 临时覆盖接口地址。
 
-在已创建的目标库中执行根目录 `init.sql` 即可初始化。相同版本可重复执行并保留业务数据。开发中新增迁移放在 `backend/migrations/`，历史文件保留校验和；从 `backend/` 执行 `uv run python -m pets.migrate --export` 更新单文件安装脚本。
+在全新目标库中执行根目录 `init.sql` 完成初始化。该文件是最终建表定义，字段和注释放在各自的 `CREATE TABLE` 中。已有数据库通过 `backend/migrations/` 中按版本排列的迁移升级，迁移文件发布后保留不变。从 `backend/` 执行 `uv run python -m pets.migrate` 应用尚未执行的迁移。新增迁移后，同时把最终结构合并进 `init.sql`，并登记该文件已包含的迁移版本与校验和。
+
+## 微信服务通知
+
+在公众平台选好当前服务类目允许的一次性模板，在后端设置 `WECHAT_SUBSCRIBE_TEMPLATES`。支持 `message`（私信）、`comment`（评论或回复）和 `like`（点赞）。每项填写实际模板 ID 和两个简短文本关键词的编号。例如私信配置如下，替换其中三项为平台值。
+
+```json
+{"message":{"id":"填写模板ID","actor":"thing1","content":"thing2"}}
+```
+
+登录后在「我的」点击订阅对应的下一次提醒。发送者昵称、私信或评论摘要（点赞使用帖子标题）最多各 20 字，点击通知可打开相应会话或帖子。模板和用户授权决定实际投递。后台 worker 使用同一小程序的 AppID 与 AppSecret 发送，发送失败不影响互动本身。
 
 ## 测试与验收
 
@@ -76,9 +86,19 @@ APP_ENV=dev uv run python -m pets.admin grant 账号编号
 
 ## 微信内容安全
 
-分享与领养的新建和修改均产生送审版本。dev 的文字走微信 `msgSecCheck`，每张图片走 `mediaCheckAsync`。所有检查完成或管理员明确通过后公开；编辑期间保留原公开版。超时后重试，连续失败或图片回调超期进入人工队列。local 的模拟账号默认模拟通过，测试微信路径可设 `LOCAL_MODERATION=wechat`；真实微信调用需要近期访问该小程序的有效 OpenID。
+分享与领养的新建和修改均产生送审版本。dev 的文字走微信 `msgSecCheck`，每张图片走 `mediaCheckAsync`。文字和所有图片通过后，帖子与图片自动公开。编辑期间保留原公开版。
+
+每个投稿版本最多尝试 10 轮，首次送审算第 1 轮。同一轮内多张图片共用一次计数。微信受理图片后返回任务号，最终结论通过消息推送送达。每轮等待图片回调 30 分钟，所有图片通过后立即发布，到期后 worker 重送仍缺结论的图片。第 10 轮失败后交给管理员，迟到的回调无法改变人工处理状态。微信明确建议复核时直接转人工，明确判定违规时退回。local 模拟账号默认模拟通过，测试微信路径可设 `LOCAL_MODERATION=wechat`。真实微信调用需要近期访问该小程序的有效 OpenID。
+
+云托管部署可在 `backend/` 执行 `python package_cloudrun.py`，向 `petsback` 上传 `dist/petsback.zip`。容器启动时执行迁移并运行 API 和 worker。将 `PUBLIC_API_ORIGIN` 设为微信能直接访问的 HTTPS 服务根地址，小程序消息推送的安全模式 URL 填同一地址下的 `/api/wechat/events`。保持至少一个可持续运行 worker 的实例，或使用独立常驻 worker。升级会重新领取当前版本中只因图片回调超时而待人工复核的投稿。
+
+账号、帖子、评论、私信和审核记录使用 PostgreSQL 雪花编号生成器。编号为 53 位安全整数，适合小程序 JavaScript 精确处理。升级保留现有数据和编号，只为新记录切换生成策略。
 
 1. 配置后端 `.env.dev` 的 `WECHAT_APP_ID`、`WECHAT_APP_SECRET` 和 `PUBLIC_API_ORIGIN`（微信能够访问的 HTTPS API 根地址），并准备对应 PostgreSQL 库、私有 MinIO 桶。
 2. 在微信公众平台的小程序消息推送中选择安全模式，URL 指向 `https://实际域名/api/wechat/events`；平台与后端分别填写同一组 Token、EncodingAESKey（后端键名 `WECHAT_PUSH_TOKEN`、`WECHAT_PUSH_AES_KEY`）。接口支持 URL 校验、加密 JSON/XML 推送、验签与重复回调。
 3. 在 `backend/` 执行 `APP_ENV=dev uv run python -m pets.migrate`，启动 API，并另起常驻进程 `APP_ENV=dev uv run python -m pets.moderation_worker`。数据库任务租约可在 worker 重启后继续执行。
 4. 用两个真实账号发一条带图帖子：作者看见审核中，访客看不到新帖；取得实际图片回调后核对公开结果，再验证管理员下架及作者的消息页。
+
+发帖选点会从微信返回的地址识别城市，地点下方可手动选择所属城市。日常和领养页会尝试定位，定位不可用时可点击「选择城市」浏览。
+
+要启用坐标自动识别城市，在腾讯位置服务控制台为 Key 勾选 WebService API，在微信云托管 `petsback` 的运行环境变量里设置 `TENCENT_MAP_KEY`。选择「签名校验」时，还需将同一 Key 下的 Secret key (SK) 填入后端变量 `TENCENT_MAP_SK`，随支持签名的后端一起发布。若选择「授权 IP」，需允许后端出口 IP。小程序后台也需开通定位接口并补充隐私说明。

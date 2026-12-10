@@ -12,6 +12,7 @@ import {
 import { Pet } from "../../api/types";
 Page({
   data: {
+    loading: true, failed: false, saving: false, uploading: false,
     id: 0,
     name: "",
     species_code: "cat",
@@ -26,6 +27,7 @@ Page({
     photos: [] as Photo[],
   },
   async onLoad(q) {
+    this.setData({ loading: true, failed: false });
     try {
       this.setData({
         id: Number(q.id || 0),
@@ -49,17 +51,21 @@ Page({
         });
       }
     } catch (e) {
+      this.setData({ failed: true });
       warn(e);
+    } finally {
+      this.setData({ loading: false });
     }
   },
+  retry() { return this.onLoad({ id: String(this.data.id) }); },
   field(e: Input) {
     this.setData({ [e.currentTarget.dataset.key]: e.detail.value });
   },
-  species(e: WechatMiniprogram.PickerChange) {
+  chooseSpecies(e: WechatMiniprogram.PickerChange) {
     const x = this.data.speciesOptions[Number(e.detail.value)];
     this.setData({ species_code: x.code, species: x.label });
   },
-  sex(e: WechatMiniprogram.PickerChange) {
+  chooseSex(e: WechatMiniprogram.PickerChange) {
     const i = Number(e.detail.value);
     this.setData({ sexIndex: i, sex: ["unknown", "male", "female"][i] });
   },
@@ -67,6 +73,8 @@ Page({
     this.setData({ birth_date: String(e.detail.value) });
   },
   async add() {
+    if (this.data.uploading) return;
+    this.setData({ uploading: true });
     try {
       this.setData({
         photos: this.data.photos.concat(
@@ -75,6 +83,8 @@ Page({
       });
     } catch (e) {
       warn(e);
+    } finally {
+      this.setData({ uploading: false });
     }
   },
   remove(e: Tap) {
@@ -85,6 +95,8 @@ Page({
     });
   },
   async save() {
+    if (this.data.saving) return;
+    this.setData({ saving: true });
     try {
       const d = this.data;
       await api(d.id ? "/pets/" + d.id : "/pets", d.id ? "PUT" : "POST", {
@@ -99,6 +111,8 @@ Page({
       wx.navigateBack();
     } catch (e) {
       warn(e);
+    } finally {
+      this.setData({ saving: false });
     }
   },
   async archive() {

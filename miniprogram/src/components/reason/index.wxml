@@ -1,0 +1,3 @@
+<t-dialog visible="{{visible}}" title="{{title}}" confirm-btn="确定" cancel-btn="取消" bind:confirm="confirm" bind:cancel="cancel" bind:close="cancel">
+  <view slot="content"><t-form><t-form-item name="reason" label="原因" label-align="top" help="{{error}}"><textarea class="form-area" maxlength="200" placeholder="请填写原因" value="{{reason}}" bindinput="edit"/></t-form-item></t-form></view>
+</t-dialog>

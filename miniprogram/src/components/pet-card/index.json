@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "t-swiper": "/vendor/tdesign/swiper/swiper"
+  }
+}

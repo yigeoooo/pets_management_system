@@ -1,0 +1,3 @@
+<include src="../feed/body.wxml"/>
+
+<t-message id="feedback"/>
